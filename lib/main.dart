@@ -258,7 +258,7 @@ class AuthWrapper extends StatelessWidget {
               return const UsuarioInactivoPage();
             }
 
-            return HomePage(
+            return MainShellPage(
               uid: user.uid,
               nombre: datos['nombre'] ?? 'Usuario',
               email: datos['email'] ?? user.email ?? '',
@@ -617,6 +617,691 @@ class _LoginPageState extends State<LoginPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class MainShellPage extends StatefulWidget {
+  final String uid;
+  final String nombre;
+  final String email;
+  final String rol;
+  final int puntosActuales;
+
+  const MainShellPage({
+    super.key,
+    required this.uid,
+    required this.nombre,
+    required this.email,
+    required this.rol,
+    required this.puntosActuales,
+  });
+
+  @override
+  State<MainShellPage> createState() => _MainShellPageState();
+}
+
+class _MainShellPageState extends State<MainShellPage> {
+  int indiceActual = 0;
+
+  void cambiarPestana(int indice) {
+    setState(() {
+      indiceActual = indice;
+    });
+  }
+
+  bool get esAdmin =>
+      widget.rol == 'administrador' || widget.rol == 'desarrollador';
+
+  bool get esDesarrollador => widget.rol == 'desarrollador';
+
+  @override
+  Widget build(BuildContext context) {
+    final paginas = [
+      InicioDashboardPage(
+        uid: widget.uid,
+        nombre: widget.nombre,
+        email: widget.email,
+        rol: widget.rol,
+        puntosActuales: widget.puntosActuales,
+        onIrPartidos: () => cambiarPestana(1),
+        onIrRanking: () => cambiarPestana(2),
+        onIrMas: () => cambiarPestana(3),
+      ),
+      PronosticoDelDiaPage(
+        uid: widget.uid,
+        nombre: widget.nombre,
+        email: widget.email,
+      ),
+      const TablaPosicionesPage(),
+      MasPage(uid: widget.uid, rol: widget.rol),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: indiceActual, children: paginas),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: indiceActual,
+        onDestinationSelected: cambiarPestana,
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Inicio',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.sports_soccer_outlined),
+            selectedIcon: Icon(Icons.sports_soccer),
+            label: 'Partidos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.leaderboard_outlined),
+            selectedIcon: Icon(Icons.leaderboard),
+            label: 'Ranking',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.menu),
+            selectedIcon: Icon(Icons.menu_open),
+            label: 'Más',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class InicioDashboardPage extends StatelessWidget {
+  final String uid;
+  final String nombre;
+  final String email;
+  final String rol;
+  final int puntosActuales;
+  final VoidCallback onIrPartidos;
+  final VoidCallback onIrRanking;
+  final VoidCallback onIrMas;
+
+  const InicioDashboardPage({
+    super.key,
+    required this.uid,
+    required this.nombre,
+    required this.email,
+    required this.rol,
+    required this.puntosActuales,
+    required this.onIrPartidos,
+    required this.onIrRanking,
+    required this.onIrMas,
+  });
+
+  bool get esAdmin => rol == 'administrador' || rol == 'desarrollador';
+  bool get esDesarrollador => rol == 'desarrollador';
+
+  String nombreRol(String valor) {
+    switch (valor) {
+      case 'jugador':
+        return 'Jugador';
+      case 'administrador':
+        return 'Administrador';
+      case 'desarrollador':
+        return 'Desarrollador';
+      default:
+        return valor;
+    }
+  }
+
+  Widget tarjetaResumen({
+    required IconData icono,
+    required String titulo,
+    required String valor,
+    Color? color,
+  }) {
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icono, color: color ?? Colors.green),
+              const SizedBox(height: 10),
+              Text(
+                titulo,
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                valor,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget accesoRapido({
+    required IconData icono,
+    required String titulo,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                Icon(icono, size: 28, color: Colors.green.shade700),
+                const SizedBox(height: 8),
+                Text(
+                  titulo,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  double calcularFondoDisponible(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    double total = 0;
+
+    for (final doc in docs) {
+      final data = doc.data();
+      total += (data['montoDisponible'] as num?)?.toDouble() ?? 0;
+    }
+
+    return total;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      appBar: AppBar(
+        title: const Text('Inicio'),
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesión',
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+            },
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('usuarios')
+            .doc(uid)
+            .snapshots(),
+        builder: (context, usuarioSnapshot) {
+          final usuarioData = usuarioSnapshot.data?.data();
+
+          final puntos =
+              (usuarioData?['puntosActuales'] as num?)?.toInt() ??
+              puntosActuales;
+
+          final saldo =
+              (usuarioData?['saldoDisponible'] as num?)?.toDouble() ?? 0;
+
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('fondos_dia')
+                .snapshots(),
+            builder: (context, fondoSnapshot) {
+              final fondos = fondoSnapshot.data?.docs ?? [];
+              final fondoDisponible = calcularFondoDisponible(fondos);
+
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Text(
+                    'Hola, $nombre 👋',
+                    style: const TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Rol: ${nombreRol(rol)}',
+                    style: const TextStyle(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 20),
+
+                  Row(
+                    children: [
+                      tarjetaResumen(
+                        icono: Icons.emoji_events,
+                        titulo: 'Puntos',
+                        valor: '$puntos pts',
+                        color: Colors.amber.shade700,
+                      ),
+                      const SizedBox(width: 10),
+                      tarjetaResumen(
+                        icono: Icons.account_balance_wallet,
+                        titulo: 'Saldo',
+                        valor: formatoDinero(saldo),
+                        color: Colors.green.shade700,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      tarjetaResumen(
+                        icono: Icons.savings,
+                        titulo: 'Fondo disponible',
+                        valor: formatoDinero(fondoDisponible),
+                        color: Colors.green.shade700,
+                      ),
+                      const SizedBox(width: 10),
+                      tarjetaResumen(
+                        icono: Icons.loop,
+                        titulo: 'Estado',
+                        valor: 'Activo',
+                        color: Colors.blueGrey,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  Card(
+                    color: Colors.green.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Partidos del día',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Revisa los partidos seleccionados y registra o edita tu pronóstico.',
+                          ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 48,
+                            child: FilledButton.icon(
+                              onPressed: onIrPartidos,
+                              icon: const Icon(Icons.sports_soccer),
+                              label: const Text('Ir a pronosticar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  const Text(
+                    'Accesos rápidos',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      accesoRapido(
+                        icono: Icons.leaderboard,
+                        titulo: 'Ranking',
+                        onTap: onIrRanking,
+                      ),
+                      const SizedBox(width: 10),
+                      accesoRapido(
+                        icono: Icons.history,
+                        titulo: 'Histórico',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HistoricoPage(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      accesoRapido(
+                        icono: Icons.savings,
+                        titulo: 'Fondo',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const FondoAcumuladoPage(),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(width: 10),
+                      accesoRapido(
+                        icono: Icons.menu,
+                        titulo: 'Más',
+                        onTap: onIrMas,
+                      ),
+                    ],
+                  ),
+
+                  if (esAdmin) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Panel administrativo',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Card(
+                      child: Column(
+                        children: [
+                          ListTile(
+                            leading: const Icon(Icons.add),
+                            title: const Text('Seleccionar partidos del día'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      SeleccionarPartidosPage(adminUid: uid),
+                                ),
+                              );
+                            },
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.fact_check),
+                            title: const Text('Registrar resultados reales'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RegistrarResultadosPage(adminUid: uid),
+                                ),
+                              );
+                            },
+                          ),
+                          const Divider(height: 1),
+                          ListTile(
+                            leading: const Icon(Icons.attach_money),
+                            title: const Text('Registrar abonos'),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      RegistrarAbonoPage(adminUid: uid),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  if (esDesarrollador) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Desarrollador',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.admin_panel_settings),
+                        title: const Text('Herramientas avanzadas'),
+                        subtitle: const Text(
+                          'Usuarios, limpieza de pruebas y configuración',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: onIrMas,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class MasPage extends StatelessWidget {
+  final String uid;
+  final String rol;
+
+  const MasPage({super.key, required this.uid, required this.rol});
+
+  bool get esAdmin => rol == 'administrador' || rol == 'desarrollador';
+  bool get esDesarrollador => rol == 'desarrollador';
+
+  Widget itemMenu({
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    return ListTile(
+      leading: Icon(icono, color: color),
+      title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(subtitulo),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: onTap,
+    );
+  }
+
+  Widget tituloSeccion(String texto, {Color? color}) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
+      child: Text(
+        texto,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.bold,
+          color: color ?? Colors.black87,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      appBar: AppBar(title: const Text('Más')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          tituloSeccion('General'),
+          Card(
+            child: Column(
+              children: [
+                itemMenu(
+                  icono: Icons.history,
+                  titulo: 'Histórico',
+                  subtitulo: 'Resultados y pronósticos por día',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const HistoricoPage()),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                itemMenu(
+                  icono: Icons.savings,
+                  titulo: 'Fondo acumulado',
+                  subtitulo: 'Montos por día y premios entregados',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FondoAcumuladoPage(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          if (esAdmin) ...[
+            tituloSeccion('Administración'),
+            Card(
+              child: Column(
+                children: [
+                  itemMenu(
+                    icono: Icons.add,
+                    titulo: 'Seleccionar partidos',
+                    subtitulo: 'Elegir los 2 partidos del día',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              SeleccionarPartidosPage(adminUid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  itemMenu(
+                    icono: Icons.fact_check,
+                    titulo: 'Registrar resultados',
+                    subtitulo: 'Guardar marcadores reales y calcular puntos',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RegistrarResultadosPage(adminUid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  itemMenu(
+                    icono: Icons.attach_money,
+                    titulo: 'Registrar abonos',
+                    subtitulo: 'Cargar saldo a los participantes',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => RegistrarAbonoPage(adminUid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          if (esDesarrollador) ...[
+            tituloSeccion('Desarrollador', color: Colors.red),
+            Card(
+              child: Column(
+                children: [
+                  itemMenu(
+                    icono: Icons.person_add,
+                    titulo: 'Registrar usuario',
+                    subtitulo: 'Crear jugador, administrador o desarrollador',
+                    color: Colors.blueGrey,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              RegistrarJugadorPage(desarrolladorUid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  itemMenu(
+                    icono: Icons.manage_accounts,
+                    titulo: 'Administrar usuarios',
+                    subtitulo: 'Editar usuarios, roles y estado',
+                    color: Colors.indigo,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              GestionUsuariosPage(desarrolladorUid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1),
+                  itemMenu(
+                    icono: Icons.warning,
+                    titulo: 'Herramientas de prueba',
+                    subtitulo: 'Eliminar datos de prueba y reiniciar ciclos',
+                    color: Colors.red,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              HerramientasDesarrolladorPage(uid: uid),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          tituloSeccion('Sesión'),
+          Card(
+            child: itemMenu(
+              icono: Icons.logout,
+              titulo: 'Cerrar sesión',
+              subtitulo: 'Salir de esta cuenta',
+              color: Colors.red,
+              onTap: () async {
+                await FirebaseAuth.instance.signOut();
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2056,7 +2741,10 @@ class TablaPosicionesPage extends StatelessWidget {
           final usuarios =
               snapshot.data?.docs.where((doc) {
                 final data = doc.data();
-                return data['activo'] == true;
+                final rol = data['rol']?.toString() ?? 'jugador';
+
+                return data['activo'] == true &&
+                    (rol == 'jugador' || rol == 'administrador');
               }).toList() ??
               [];
 
