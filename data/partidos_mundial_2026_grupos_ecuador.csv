@@ -1,0 +1,73 @@
+id,numeroPartido,fechaEcuador,horaEcuador,equipoLocal,codigoLocal,equipoVisitante,codigoVisitante,fase,grupo,sede,estadio,estado
+MEX_RSA_2026_06_11,1,2026-06-11,14:00,México,mx,Sudáfrica,za,Grupos,A,Ciudad de México,Estadio Azteca,programado
+KOR_CZE_2026_06_11,2,2026-06-11,21:00,Corea del Sur,kr,Chequia,cz,Grupos,A,Guadalajara,Estadio Akron,programado
+CAN_BIH_2026_06_12,3,2026-06-12,14:00,Canadá,ca,Bosnia y Herzegovina,ba,Grupos,B,Toronto,BMO Field,programado
+USA_PAR_2026_06_12,4,2026-06-12,20:00,Estados Unidos,us,Paraguay,py,Grupos,D,Los Ángeles,SoFi Stadium,programado
+HAI_SCO_2026_06_13,5,2026-06-13,20:00,Haití,ht,Escocia,gb-sct,Grupos,C,Boston,Gillette Stadium,programado
+AUS_TUR_2026_06_13,6,2026-06-13,23:00,Australia,au,Turquía,tr,Grupos,D,Vancouver,BC Place,programado
+BRA_MAR_2026_06_13,7,2026-06-13,17:00,Brasil,br,Marruecos,ma,Grupos,C,Nueva York/Nueva Jersey,MetLife Stadium,programado
+QAT_SUI_2026_06_13,8,2026-06-13,14:00,Catar,qa,Suiza,ch,Grupos,B,Área de la Bahía de San Francisco,Levi's Stadium,programado
+CIV_ECU_2026_06_14,9,2026-06-14,18:00,Costa de Marfil,ci,Ecuador,ec,Grupos,E,Philadelphia,Lincoln Financial Field,programado
+GER_CUW_2026_06_14,10,2026-06-14,12:00,Alemania,de,Curazao,cw,Grupos,E,Houston,NRG Stadium,programado
+NED_JPN_2026_06_14,11,2026-06-14,15:00,Países Bajos,nl,Japón,jp,Grupos,F,Dallas,AT&T Stadium,programado
+SWE_TUN_2026_06_14,12,2026-06-14,21:00,Suecia,se,Túnez,tn,Grupos,F,Monterrey,Estadio BBVA,programado
+KSA_URU_2026_06_15,13,2026-06-15,17:00,Arabia Saudita,sa,Uruguay,uy,Grupos,H,Miami,Hard Rock Stadium,programado
+ESP_CPV_2026_06_15,14,2026-06-15,11:00,España,es,Cabo Verde,cv,Grupos,H,Atlanta,Mercedes-Benz Stadium,programado
+IRN_NZL_2026_06_15,15,2026-06-15,20:00,Irán,ir,Nueva Zelanda,nz,Grupos,G,Los Ángeles,SoFi Stadium,programado
+BEL_EGY_2026_06_15,16,2026-06-15,14:00,Bélgica,be,Egipto,eg,Grupos,G,Seattle,Lumen Field,programado
+FRA_SEN_2026_06_16,17,2026-06-16,14:00,Francia,fr,Senegal,sn,Grupos,I,Nueva York/Nueva Jersey,MetLife Stadium,programado
+IRQ_NOR_2026_06_16,18,2026-06-16,17:00,Irak,iq,Noruega,no,Grupos,I,Boston,Gillette Stadium,programado
+ARG_ALG_2026_06_16,19,2026-06-16,20:00,Argentina,ar,Argelia,dz,Grupos,J,Kansas City,Arrowhead Stadium,programado
+AUT_JOR_2026_06_16,20,2026-06-16,23:00,Austria,at,Jordania,jo,Grupos,J,Área de la Bahía de San Francisco,Levi's Stadium,programado
+GHA_PAN_2026_06_17,21,2026-06-17,18:00,Ghana,gh,Panamá,pa,Grupos,L,Toronto,BMO Field,programado
+ENG_CRO_2026_06_17,22,2026-06-17,15:00,Inglaterra,gb-eng,Croacia,hr,Grupos,L,Dallas,AT&T Stadium,programado
+POR_COD_2026_06_17,23,2026-06-17,12:00,Portugal,pt,RD Congo,cd,Grupos,K,Houston,NRG Stadium,programado
+UZB_COL_2026_06_17,24,2026-06-17,21:00,Uzbekistán,uz,Colombia,co,Grupos,K,Ciudad de México,Estadio Azteca,programado
+CZE_RSA_2026_06_18,25,2026-06-18,11:00,Chequia,cz,Sudáfrica,za,Grupos,A,Atlanta,Mercedes-Benz Stadium,programado
+SUI_BIH_2026_06_18,26,2026-06-18,14:00,Suiza,ch,Bosnia y Herzegovina,ba,Grupos,B,Los Ángeles,SoFi Stadium,programado
+CAN_QAT_2026_06_18,27,2026-06-18,17:00,Canadá,ca,Catar,qa,Grupos,B,Vancouver,BC Place,programado
+MEX_KOR_2026_06_18,28,2026-06-18,20:00,México,mx,Corea del Sur,kr,Grupos,A,Guadalajara,Estadio Akron,programado
+BRA_HAI_2026_06_19,29,2026-06-19,19:30,Brasil,br,Haití,ht,Grupos,C,Philadelphia,Lincoln Financial Field,programado
+SCO_MAR_2026_06_19,30,2026-06-19,17:00,Escocia,gb-sct,Marruecos,ma,Grupos,C,Boston,Gillette Stadium,programado
+TUR_PAR_2026_06_19,31,2026-06-19,22:00,Turquía,tr,Paraguay,py,Grupos,D,Área de la Bahía de San Francisco,Levi's Stadium,programado
+USA_AUS_2026_06_19,32,2026-06-19,14:00,Estados Unidos,us,Australia,au,Grupos,D,Seattle,Lumen Field,programado
+GER_CIV_2026_06_20,33,2026-06-20,15:00,Alemania,de,Costa de Marfil,ci,Grupos,E,Toronto,BMO Field,programado
+ECU_CUW_2026_06_20,34,2026-06-20,19:00,Ecuador,ec,Curazao,cw,Grupos,E,Kansas City,Arrowhead Stadium,programado
+NED_SWE_2026_06_20,35,2026-06-20,12:00,Países Bajos,nl,Suecia,se,Grupos,F,Houston,NRG Stadium,programado
+TUN_JPN_2026_06_20,36,2026-06-20,23:00,Túnez,tn,Japón,jp,Grupos,F,Monterrey,Estadio BBVA,programado
+URU_CPV_2026_06_21,37,2026-06-21,17:00,Uruguay,uy,Cabo Verde,cv,Grupos,H,Miami,Hard Rock Stadium,programado
+ESP_KSA_2026_06_21,38,2026-06-21,11:00,España,es,Arabia Saudita,sa,Grupos,H,Atlanta,Mercedes-Benz Stadium,programado
+BEL_IRN_2026_06_21,39,2026-06-21,14:00,Bélgica,be,Irán,ir,Grupos,G,Los Ángeles,SoFi Stadium,programado
+NZL_EGY_2026_06_21,40,2026-06-21,20:00,Nueva Zelanda,nz,Egipto,eg,Grupos,G,Vancouver,BC Place,programado
+NOR_SEN_2026_06_22,41,2026-06-22,19:00,Noruega,no,Senegal,sn,Grupos,I,Nueva York/Nueva Jersey,MetLife Stadium,programado
+FRA_IRQ_2026_06_22,42,2026-06-22,16:00,Francia,fr,Irak,iq,Grupos,I,Philadelphia,Lincoln Financial Field,programado
+ARG_AUT_2026_06_22,43,2026-06-22,12:00,Argentina,ar,Austria,at,Grupos,J,Dallas,AT&T Stadium,programado
+JOR_ALG_2026_06_22,44,2026-06-22,22:00,Jordania,jo,Argelia,dz,Grupos,J,Área de la Bahía de San Francisco,Levi's Stadium,programado
+ENG_GHA_2026_06_23,45,2026-06-23,15:00,Inglaterra,gb-eng,Ghana,gh,Grupos,L,Boston,Gillette Stadium,programado
+PAN_CRO_2026_06_23,46,2026-06-23,18:00,Panamá,pa,Croacia,hr,Grupos,L,Toronto,BMO Field,programado
+POR_UZB_2026_06_23,47,2026-06-23,12:00,Portugal,pt,Uzbekistán,uz,Grupos,K,Houston,NRG Stadium,programado
+COL_COD_2026_06_23,48,2026-06-23,21:00,Colombia,co,RD Congo,cd,Grupos,K,Guadalajara,Estadio Akron,programado
+SCO_BRA_2026_06_24,49,2026-06-24,17:00,Escocia,gb-sct,Brasil,br,Grupos,C,Miami,Hard Rock Stadium,programado
+MAR_HAI_2026_06_24,50,2026-06-24,17:00,Marruecos,ma,Haití,ht,Grupos,C,Atlanta,Mercedes-Benz Stadium,programado
+SUI_CAN_2026_06_24,51,2026-06-24,14:00,Suiza,ch,Canadá,ca,Grupos,B,Vancouver,BC Place,programado
+BIH_QAT_2026_06_24,52,2026-06-24,14:00,Bosnia y Herzegovina,ba,Catar,qa,Grupos,B,Seattle,Lumen Field,programado
+CZE_MEX_2026_06_24,53,2026-06-24,20:00,Chequia,cz,México,mx,Grupos,A,Ciudad de México,Estadio Azteca,programado
+RSA_KOR_2026_06_24,54,2026-06-24,20:00,Sudáfrica,za,Corea del Sur,kr,Grupos,A,Monterrey,Estadio BBVA,programado
+CUW_CIV_2026_06_25,55,2026-06-25,15:00,Curazao,cw,Costa de Marfil,ci,Grupos,E,Philadelphia,Lincoln Financial Field,programado
+ECU_GER_2026_06_25,56,2026-06-25,15:00,Ecuador,ec,Alemania,de,Grupos,E,Nueva York/Nueva Jersey,MetLife Stadium,programado
+JPN_SWE_2026_06_25,57,2026-06-25,18:00,Japón,jp,Suecia,se,Grupos,F,Dallas,AT&T Stadium,programado
+TUN_NED_2026_06_25,58,2026-06-25,18:00,Túnez,tn,Países Bajos,nl,Grupos,F,Kansas City,Arrowhead Stadium,programado
+TUR_USA_2026_06_25,59,2026-06-25,21:00,Turquía,tr,Estados Unidos,us,Grupos,D,Los Ángeles,SoFi Stadium,programado
+PAR_AUS_2026_06_25,60,2026-06-25,21:00,Paraguay,py,Australia,au,Grupos,D,Área de la Bahía de San Francisco,Levi's Stadium,programado
+NOR_FRA_2026_06_26,61,2026-06-26,14:00,Noruega,no,Francia,fr,Grupos,I,Boston,Gillette Stadium,programado
+SEN_IRQ_2026_06_26,62,2026-06-26,14:00,Senegal,sn,Irak,iq,Grupos,I,Toronto,BMO Field,programado
+EGY_IRN_2026_06_26,63,2026-06-26,22:00,Egipto,eg,Irán,ir,Grupos,G,Seattle,Lumen Field,programado
+NZL_BEL_2026_06_26,64,2026-06-26,22:00,Nueva Zelanda,nz,Bélgica,be,Grupos,G,Vancouver,BC Place,programado
+CPV_KSA_2026_06_26,65,2026-06-26,19:00,Cabo Verde,cv,Arabia Saudita,sa,Grupos,H,Houston,NRG Stadium,programado
+URU_ESP_2026_06_26,66,2026-06-26,19:00,Uruguay,uy,España,es,Grupos,H,Guadalajara,Estadio Akron,programado
+PAN_ENG_2026_06_27,67,2026-06-27,16:00,Panamá,pa,Inglaterra,gb-eng,Grupos,L,Nueva York/Nueva Jersey,MetLife Stadium,programado
+CRO_GHA_2026_06_27,68,2026-06-27,16:00,Croacia,hr,Ghana,gh,Grupos,L,Philadelphia,Lincoln Financial Field,programado
+ALG_AUT_2026_06_27,69,2026-06-27,21:00,Argelia,dz,Austria,at,Grupos,J,Kansas City,Arrowhead Stadium,programado
+JOR_ARG_2026_06_27,70,2026-06-27,21:00,Jordania,jo,Argentina,ar,Grupos,J,Dallas,AT&T Stadium,programado
+COL_POR_2026_06_27,71,2026-06-27,18:30,Colombia,co,Portugal,pt,Grupos,K,Miami,Hard Rock Stadium,programado
+COD_UZB_2026_06_27,72,2026-06-27,18:30,RD Congo,cd,Uzbekistán,uz,Grupos,K,Atlanta,Mercedes-Benz Stadium,programado

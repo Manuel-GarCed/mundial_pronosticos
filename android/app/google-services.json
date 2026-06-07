@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "911139249192",
+    "project_id": "mundial-pronosticos-2026",
+    "storage_bucket": "mundial-pronosticos-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:911139249192:android:788f5b58b1e9db666ce91d",
+        "android_client_info": {
+          "package_name": "com.example.mundial_pronosticos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAMeb5RFE24hh0WTAXFsuuV9nh_WZ4r9IM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
