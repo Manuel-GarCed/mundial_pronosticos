@@ -958,69 +958,6 @@ class InicioDashboardPage extends StatelessWidget {
     }
   }
 
-  Widget tarjetaResumen({
-    required IconData icono,
-    required String titulo,
-    required String valor,
-    Color? color,
-  }) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icono, color: color ?? Colors.green),
-              const SizedBox(height: 10),
-              Text(
-                titulo,
-                style: const TextStyle(fontSize: 13, color: Colors.black54),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                valor,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget accesoRapido({
-    required IconData icono,
-    required String titulo,
-    required VoidCallback onTap,
-  }) {
-    return Expanded(
-      child: Card(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                Icon(icono, size: 28, color: Colors.green.shade700),
-                const SizedBox(height: 8),
-                Text(
-                  titulo,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   double calcularFondoDisponible(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
   ) {
@@ -1034,10 +971,275 @@ class InicioDashboardPage extends StatelessWidget {
     return total;
   }
 
+  Widget tarjetaResumen({
+    required BuildContext context,
+    required IconData icono,
+    required String titulo,
+    required String valor,
+    required Color color,
+  }) {
+    return Expanded(
+      child: Card(
+        color: AppEstilos.tarjeta(context),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: color.withOpacity(0.14),
+                child: Icon(icono, color: color, size: 21),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                titulo,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: AppEstilos.textoSecundario(context),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                valor,
+                style: TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.bold,
+                  color: AppEstilos.textoPrincipal(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget accesoRapido({
+    required BuildContext context,
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: Card(
+        color: AppEstilos.tarjeta(context),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  icono,
+                  size: 28,
+                  color: AppEstilos.verdePrincipal(context),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  titulo,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppEstilos.textoPrincipal(context),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitulo,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppEstilos.textoSecundario(context),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget itemPanel({
+    required BuildContext context,
+    required IconData icono,
+    required String titulo,
+    required String subtitulo,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    final colorIcono = color ?? AppEstilos.verdePrincipal(context);
+
+    return ListTile(
+      leading: CircleAvatar(
+        backgroundColor: colorIcono.withOpacity(0.14),
+        child: Icon(icono, color: colorIcono),
+      ),
+      title: Text(
+        titulo,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: AppEstilos.textoPrincipal(context),
+        ),
+      ),
+      subtitle: Text(
+        subtitulo,
+        style: TextStyle(color: AppEstilos.textoSecundario(context)),
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: AppEstilos.textoSecundario(context),
+      ),
+      onTap: onTap,
+    );
+  }
+
+  Widget tituloSeccion(BuildContext context, String texto, {Color? color}) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10),
+      child: Text(
+        texto,
+        style: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.bold,
+          color: color ?? AppEstilos.textoPrincipal(context),
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaPartidosDelDia(BuildContext context) {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.sports_soccer,
+              color: AppEstilos.verdePrincipal(context),
+              size: 32,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Partidos del día',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Revisa los partidos seleccionados y registra o edita tu pronóstico.',
+              style: TextStyle(color: AppEstilos.textoSecundario(context)),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: FilledButton.icon(
+                onPressed: onIrPartidos,
+                icon: const Icon(Icons.sports_soccer),
+                label: const Text('Ir a pronosticar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget panelAdministrativo(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tituloSeccion(context, 'Panel administrativo'),
+        Card(
+          color: AppEstilos.tarjeta(context),
+          child: Column(
+            children: [
+              itemPanel(
+                context: context,
+                icono: Icons.add,
+                titulo: 'Seleccionar partidos',
+                subtitulo: 'Elegir los 2 partidos del día',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SeleccionarPartidosPage(adminUid: uid),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              itemPanel(
+                context: context,
+                icono: Icons.fact_check,
+                titulo: 'Registrar resultados',
+                subtitulo: 'Ingresar marcadores reales y calcular puntos',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RegistrarResultadosPage(adminUid: uid),
+                    ),
+                  );
+                },
+              ),
+              const Divider(height: 1),
+              itemPanel(
+                context: context,
+                icono: Icons.attach_money,
+                titulo: 'Registrar abonos',
+                subtitulo: 'Cargar saldo a jugadores',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => RegistrarAbonoPage(adminUid: uid),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget panelDesarrollador(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        tituloSeccion(context, 'Desarrollador', color: Colors.redAccent),
+        Card(
+          color: AppEstilos.tarjeta(context),
+          child: itemPanel(
+            context: context,
+            icono: Icons.admin_panel_settings,
+            titulo: 'Herramientas avanzadas',
+            subtitulo: 'Usuarios, limpieza de pruebas y configuración',
+            color: Colors.redAccent,
+            onTap: onIrMas,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final verde = AppEstilos.verdePrincipal(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(
         title: const Text('Inicio'),
         actions: [
@@ -1065,6 +1267,9 @@ class InicioDashboardPage extends StatelessWidget {
           final saldo =
               (usuarioData?['saldoDisponible'] as num?)?.toDouble() ?? 0;
 
+          final totalPremios =
+              (usuarioData?['totalPremiosGanados'] as num?)?.toDouble() ?? 0;
+
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
                 .collection('fondos_dia')
@@ -1078,21 +1283,36 @@ class InicioDashboardPage extends StatelessWidget {
                 children: [
                   Text(
                     'Hola, $nombre 👋',
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppEstilos.tituloPantalla(context),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'Rol: ${nombreRol(rol)}',
-                    style: const TextStyle(color: Colors.black54),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppEstilos.tarjetaSuave(context),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          nombreRol(rol),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: verde,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
 
                   Row(
                     children: [
                       tarjetaResumen(
+                        context: context,
                         icono: Icons.emoji_events,
                         titulo: 'Puntos',
                         valor: '$puntos pts',
@@ -1100,10 +1320,11 @@ class InicioDashboardPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       tarjetaResumen(
+                        context: context,
                         icono: Icons.account_balance_wallet,
                         titulo: 'Saldo',
                         valor: formatoDinero(saldo),
-                        color: Colors.green.shade700,
+                        color: verde,
                       ),
                     ],
                   ),
@@ -1111,74 +1332,43 @@ class InicioDashboardPage extends StatelessWidget {
                   Row(
                     children: [
                       tarjetaResumen(
+                        context: context,
                         icono: Icons.savings,
-                        titulo: 'Fondo disponible',
+                        titulo: 'Fondo',
                         valor: formatoDinero(fondoDisponible),
-                        color: Colors.green.shade700,
+                        color: verde,
                       ),
                       const SizedBox(width: 10),
                       tarjetaResumen(
-                        icono: Icons.loop,
-                        titulo: 'Estado',
-                        valor: 'Activo',
+                        context: context,
+                        icono: Icons.payments,
+                        titulo: 'Premios',
+                        valor: formatoDinero(totalPremios),
                         color: Colors.blueGrey,
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
+                  tarjetaPartidosDelDia(context),
 
-                  Card(
-                    color: Colors.green.shade50,
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Partidos del día',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Revisa los partidos seleccionados y registra o edita tu pronóstico.',
-                          ),
-                          const SizedBox(height: 16),
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48,
-                            child: FilledButton.icon(
-                              onPressed: onIrPartidos,
-                              icon: const Icon(Icons.sports_soccer),
-                              label: const Text('Ir a pronosticar'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  const Text(
-                    'Accesos rápidos',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 24),
+                  tituloSeccion(context, 'Accesos rápidos'),
                   Row(
                     children: [
                       accesoRapido(
+                        context: context,
                         icono: Icons.leaderboard,
                         titulo: 'Ranking',
+                        subtitulo: 'Tabla actual',
                         onTap: onIrRanking,
                       ),
                       const SizedBox(width: 10),
                       accesoRapido(
+                        context: context,
                         icono: Icons.history,
                         titulo: 'Histórico',
+                        subtitulo: 'Días jugados',
                         onTap: () {
                           Navigator.push(
                             context,
@@ -1194,8 +1384,10 @@ class InicioDashboardPage extends StatelessWidget {
                   Row(
                     children: [
                       accesoRapido(
+                        context: context,
                         icono: Icons.savings,
                         titulo: 'Fondo',
+                        subtitulo: 'Acumulado',
                         onTap: () {
                           Navigator.push(
                             context,
@@ -1207,98 +1399,26 @@ class InicioDashboardPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       accesoRapido(
+                        context: context,
                         icono: Icons.menu,
                         titulo: 'Más',
+                        subtitulo: 'Opciones',
                         onTap: onIrMas,
                       ),
                     ],
                   ),
 
                   if (esAdmin) ...[
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Panel administrativo',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.add),
-                            title: const Text('Seleccionar partidos del día'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      SeleccionarPartidosPage(adminUid: uid),
-                                ),
-                              );
-                            },
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(Icons.fact_check),
-                            title: const Text('Registrar resultados reales'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      RegistrarResultadosPage(adminUid: uid),
-                                ),
-                              );
-                            },
-                          ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(Icons.attach_money),
-                            title: const Text('Registrar abonos'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) =>
-                                      RegistrarAbonoPage(adminUid: uid),
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
+                    const SizedBox(height: 26),
+                    panelAdministrativo(context),
                   ],
 
                   if (esDesarrollador) ...[
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Desarrollador',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.admin_panel_settings),
-                        title: const Text('Herramientas avanzadas'),
-                        subtitle: const Text(
-                          'Usuarios, limpieza de pruebas y configuración',
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: onIrMas,
-                      ),
-                    ),
+                    const SizedBox(height: 26),
+                    panelDesarrollador(context),
                   ],
+
+                  const SizedBox(height: 20),
                 ],
               );
             },
@@ -1318,63 +1438,117 @@ class MasPage extends StatelessWidget {
   bool get esAdmin => rol == 'administrador' || rol == 'desarrollador';
   bool get esDesarrollador => rol == 'desarrollador';
 
+  Widget tituloSeccion(BuildContext context, String texto, {Color? color}) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 10, top: 18),
+      child: Text(
+        texto,
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: color ?? AppEstilos.textoPrincipal(context),
+        ),
+      ),
+    );
+  }
+
   Widget itemMenu({
+    required BuildContext context,
     required IconData icono,
     required String titulo,
     required String subtitulo,
     required VoidCallback onTap,
     Color? color,
   }) {
+    final colorIcono = color ?? AppEstilos.verdePrincipal(context);
+
     return ListTile(
-      leading: Icon(icono, color: color),
-      title: Text(titulo, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(subtitulo),
-      trailing: const Icon(Icons.chevron_right),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      leading: CircleAvatar(
+        radius: 22,
+        backgroundColor: colorIcono.withOpacity(0.14),
+        child: Icon(icono, color: colorIcono),
+      ),
+      title: Text(
+        titulo,
+        style: TextStyle(
+          fontWeight: FontWeight.bold,
+          color: AppEstilos.textoPrincipal(context),
+        ),
+      ),
+      subtitle: Text(
+        subtitulo,
+        style: TextStyle(color: AppEstilos.textoSecundario(context)),
+      ),
+      trailing: Icon(
+        Icons.chevron_right,
+        color: AppEstilos.textoSecundario(context),
+      ),
       onTap: onTap,
     );
   }
 
-  Widget tituloSeccion(String texto, {Color? color}) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 8, top: 18),
-      child: Text(
-        texto,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.bold,
-          color: color ?? Colors.black87,
-        ),
-      ),
+  Widget tarjetaSeccion({
+    required BuildContext context,
+    required List<Widget> children,
+  }) {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Column(children: children),
     );
+  }
+
+  Widget divisor() {
+    return const Divider(height: 1);
   }
 
   @override
   Widget build(BuildContext context) {
+    final modoOscuroActual = temaApp.value == ThemeMode.dark;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Más')),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          tituloSeccion('Apariencia'),
+          tituloSeccion(context, 'Apariencia'),
           Card(
+            color: AppEstilos.tarjeta(context),
             child: ValueListenableBuilder<ThemeMode>(
               valueListenable: temaApp,
               builder: (context, modoTema, _) {
                 final modoOscuro = modoTema == ThemeMode.dark;
 
                 return SwitchListTile(
-                  secondary: Icon(
-                    modoOscuro ? Icons.dark_mode : Icons.light_mode,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  title: const Text(
+                  secondary: CircleAvatar(
+                    radius: 22,
+                    backgroundColor: AppEstilos.verdePrincipal(
+                      context,
+                    ).withOpacity(0.14),
+                    child: Icon(
+                      modoOscuro ? Icons.dark_mode : Icons.light_mode,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                  ),
+                  title: Text(
                     'Modo oscuro',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
                   ),
                   subtitle: Text(
                     modoOscuro
                         ? 'Estilo oscuro activado'
                         : 'Usando la versión clara actual',
+                    style: TextStyle(
+                      color: AppEstilos.textoSecundario(context),
+                    ),
                   ),
                   value: modoOscuro,
                   onChanged: (activo) {
@@ -1384,161 +1558,177 @@ class MasPage extends StatelessWidget {
               },
             ),
           ),
-          tituloSeccion('General'),
-          Card(
-            child: Column(
+
+          tituloSeccion(context, 'General'),
+          tarjetaSeccion(
+            context: context,
+            children: [
+              itemMenu(
+                context: context,
+                icono: Icons.history,
+                titulo: 'Histórico',
+                subtitulo: 'Resultados y pronósticos por día',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const HistoricoPage()),
+                  );
+                },
+              ),
+              divisor(),
+              itemMenu(
+                context: context,
+                icono: Icons.savings,
+                titulo: 'Fondo acumulado',
+                subtitulo: 'Montos por día y premios entregados',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const FondoAcumuladoPage(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+
+          if (esAdmin) ...[
+            tituloSeccion(context, 'Administración'),
+            tarjetaSeccion(
+              context: context,
               children: [
                 itemMenu(
-                  icono: Icons.history,
-                  titulo: 'Histórico',
-                  subtitulo: 'Resultados y pronósticos por día',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const HistoricoPage()),
-                    );
-                  },
-                ),
-                const Divider(height: 1),
-                itemMenu(
-                  icono: Icons.savings,
-                  titulo: 'Fondo acumulado',
-                  subtitulo: 'Montos por día y premios entregados',
+                  context: context,
+                  icono: Icons.add,
+                  titulo: 'Seleccionar partidos',
+                  subtitulo: 'Elegir los 2 partidos del día',
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => const FondoAcumuladoPage(),
+                        builder: (_) => SeleccionarPartidosPage(adminUid: uid),
+                      ),
+                    );
+                  },
+                ),
+                divisor(),
+                itemMenu(
+                  context: context,
+                  icono: Icons.fact_check,
+                  titulo: 'Registrar resultados',
+                  subtitulo: 'Guardar marcadores reales y calcular puntos',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RegistrarResultadosPage(adminUid: uid),
+                      ),
+                    );
+                  },
+                ),
+                divisor(),
+                itemMenu(
+                  context: context,
+                  icono: Icons.attach_money,
+                  titulo: 'Registrar abonos',
+                  subtitulo: 'Cargar saldo a los participantes',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => RegistrarAbonoPage(adminUid: uid),
                       ),
                     );
                   },
                 ),
               ],
             ),
-          ),
-
-          if (esAdmin) ...[
-            tituloSeccion('Administración'),
-            Card(
-              child: Column(
-                children: [
-                  itemMenu(
-                    icono: Icons.add,
-                    titulo: 'Seleccionar partidos',
-                    subtitulo: 'Elegir los 2 partidos del día',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              SeleccionarPartidosPage(adminUid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  itemMenu(
-                    icono: Icons.fact_check,
-                    titulo: 'Registrar resultados',
-                    subtitulo: 'Guardar marcadores reales y calcular puntos',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              RegistrarResultadosPage(adminUid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  itemMenu(
-                    icono: Icons.attach_money,
-                    titulo: 'Registrar abonos',
-                    subtitulo: 'Cargar saldo a los participantes',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => RegistrarAbonoPage(adminUid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
           ],
 
           if (esDesarrollador) ...[
-            tituloSeccion('Desarrollador', color: Colors.red),
-            Card(
-              child: Column(
-                children: [
-                  itemMenu(
-                    icono: Icons.person_add,
-                    titulo: 'Registrar usuario',
-                    subtitulo: 'Crear jugador, administrador o desarrollador',
-                    color: Colors.blueGrey,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              RegistrarJugadorPage(desarrolladorUid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  itemMenu(
-                    icono: Icons.manage_accounts,
-                    titulo: 'Administrar usuarios',
-                    subtitulo: 'Editar usuarios, roles y estado',
-                    color: Colors.indigo,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              GestionUsuariosPage(desarrolladorUid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  itemMenu(
-                    icono: Icons.warning,
-                    titulo: 'Herramientas de prueba',
-                    subtitulo: 'Eliminar datos de prueba y reiniciar ciclos',
-                    color: Colors.red,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) =>
-                              HerramientasDesarrolladorPage(uid: uid),
-                        ),
-                      );
-                    },
-                  ),
-                ],
-              ),
+            tituloSeccion(context, 'Desarrollador', color: Colors.redAccent),
+            tarjetaSeccion(
+              context: context,
+              children: [
+                itemMenu(
+                  context: context,
+                  icono: Icons.person_add,
+                  titulo: 'Registrar usuario',
+                  subtitulo: 'Crear jugador, administrador o desarrollador',
+                  color: Colors.blueGrey,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            RegistrarJugadorPage(desarrolladorUid: uid),
+                      ),
+                    );
+                  },
+                ),
+                divisor(),
+                itemMenu(
+                  context: context,
+                  icono: Icons.manage_accounts,
+                  titulo: 'Administrar usuarios',
+                  subtitulo: 'Editar usuarios, roles y estado',
+                  color: Colors.indigoAccent,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            GestionUsuariosPage(desarrolladorUid: uid),
+                      ),
+                    );
+                  },
+                ),
+                divisor(),
+                itemMenu(
+                  context: context,
+                  icono: Icons.warning,
+                  titulo: 'Herramientas de prueba',
+                  subtitulo: 'Eliminar datos de prueba y reiniciar ciclos',
+                  color: Colors.redAccent,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => HerramientasDesarrolladorPage(uid: uid),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ],
 
-          tituloSeccion('Sesión'),
-          Card(
-            child: itemMenu(
-              icono: Icons.logout,
-              titulo: 'Cerrar sesión',
-              subtitulo: 'Salir de esta cuenta',
-              color: Colors.red,
-              onTap: () async {
-                await FirebaseAuth.instance.signOut();
-              },
+          tituloSeccion(context, 'Sesión'),
+          tarjetaSeccion(
+            context: context,
+            children: [
+              itemMenu(
+                context: context,
+                icono: Icons.logout,
+                titulo: 'Cerrar sesión',
+                subtitulo: 'Salir de esta cuenta',
+                color: Colors.redAccent,
+                onTap: () async {
+                  await FirebaseAuth.instance.signOut();
+                },
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+          Center(
+            child: Text(
+              modoOscuroActual ? 'Modo oscuro activo' : 'Modo claro activo',
+              style: TextStyle(color: AppEstilos.textoSecundario(context)),
             ),
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );
@@ -2042,10 +2232,176 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
     return filtrados;
   }
 
+  Widget selectorFechaSeleccionPartidos() {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Fecha de pronóstico',
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 14),
+            SelectorFechaNavegable(
+              controller: fechaController,
+              label: 'Fecha',
+              onFechaCambiada: (_) {
+                setState(() {
+                  partidosSeleccionados.clear();
+                  mensaje = null;
+                });
+              },
+            ),
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: partidosSeleccionados.length == 2
+                    ? AppEstilos.tarjetaSuave(context)
+                    : AppEstilos.tarjetaAdvertencia(context),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                'Seleccionados: ${partidosSeleccionados.length}/2',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: partidosSeleccionados.length == 2
+                      ? AppEstilos.verdePrincipal(context)
+                      : Colors.orange,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget mensajeSeleccionPartidos() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esExito = mensaje!.contains('correctamente');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: esExito),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
+    );
+  }
+
+  Widget tarjetaSinPartidos() {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.event_busy,
+              size: 54,
+              color: AppEstilos.textoSecundario(context),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No hay partidos registrados para esta fecha.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Cambia de día con las flechas o selecciona otra fecha desde el calendario.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaPartidoSeleccionable(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+
+    final hora = data['hora']?.toString() ?? '';
+    final fase = data['fase']?.toString() ?? '';
+    final sede = data['sede']?.toString() ?? '';
+    final estadio = data['estadio']?.toString() ?? '';
+    final fechaPartido =
+        data['fecha']?.toString() ?? fechaController.text.trim();
+
+    final seleccionado = partidosSeleccionados.contains(doc.id);
+
+    final colorEstado = seleccionado
+        ? AppEstilos.verdePrincipal(context)
+        : AppEstilos.textoSecundario(context);
+
+    return Card(
+      color: seleccionado
+          ? AppEstilos.tarjetaSuave(context)
+          : AppEstilos.tarjeta(context),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          cambiarSeleccion(doc.id);
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: colorEstado.withOpacity(0.16),
+                child: Icon(
+                  seleccionado ? Icons.check : Icons.sports_soccer,
+                  color: colorEstado,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    PartidoConBanderas(partido: data, fontSize: 17),
+                    const SizedBox(height: 8),
+                    Text(
+                      '$fechaPartido • $hora • $fase',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                    Text(sede, style: AppEstilos.textoNormal(context)),
+                    if (estadio.isNotEmpty)
+                      Text(
+                        estadio,
+                        style: AppEstilos.textoSecundarioStyle(context),
+                      ),
+                  ],
+                ),
+              ),
+              Checkbox(
+                value: seleccionado,
+                onChanged: (_) {
+                  cambiarSeleccion(doc.id);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Seleccionar partidos del día')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('partidos').snapshots(),
@@ -2056,7 +2412,14 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
 
           if (snapshot.hasError) {
             return Center(
-              child: Text('Error al cargar partidos: ${snapshot.error}'),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Error al cargar partidos:\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
+                ),
+              ),
             );
           }
 
@@ -2067,122 +2430,32 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Fecha de pronóstico',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SelectorFechaNavegable(
-                              controller: fechaController,
-                              label: 'Fecha',
-                              onFechaCambiada: (_) {
-                                setState(() {
-                                  partidosSeleccionados.clear();
-                                  mensaje = null;
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Seleccionados: ${partidosSeleccionados.length}/2',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (mensaje != null)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: mensaje!.contains('correctamente')
-                              ? Colors.green.shade50
-                              : Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(mensaje!),
-                      ),
-                    const SizedBox(height: 16),
+                    selectorFechaSeleccionPartidos(),
+                    const SizedBox(height: 14),
+                    mensajeSeleccionPartidos(),
+                    if (mensaje != null) const SizedBox(height: 14),
+
                     Expanded(
                       child: partidosDelDia.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No hay partidos registrados para esta fecha.',
-                              ),
-                            )
+                          ? Center(child: tarjetaSinPartidos())
                           : ListView.separated(
                               itemCount: partidosDelDia.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 12),
                               itemBuilder: (context, index) {
                                 final doc = partidosDelDia[index];
-                                final data = doc.data();
-
-                                final equipoLocal =
-                                    data['equipoLocal']?.toString() ?? '';
-                                final equipoVisitante =
-                                    data['equipoVisitante']?.toString() ?? '';
-                                final hora = data['hora']?.toString() ?? '';
-                                final fase = data['fase']?.toString() ?? '';
-                                final sede = data['sede']?.toString() ?? '';
-                                final fechaPartido =
-                                    data['fecha']?.toString() ??
-                                    fechaController.text.trim();
-
-                                final seleccionado = partidosSeleccionados
-                                    .contains(doc.id);
-
-                                return Card(
-                                  elevation: seleccionado ? 4 : 1,
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      backgroundColor: seleccionado
-                                          ? Colors.green
-                                          : Colors.grey.shade300,
-                                      child: Icon(
-                                        seleccionado
-                                            ? Icons.check
-                                            : Icons.sports_soccer,
-                                        color: seleccionado
-                                            ? Colors.white
-                                            : Colors.black54,
-                                      ),
-                                    ),
-                                    title: PartidoConBanderas(partido: data),
-                                    subtitle: Text(
-                                      '$fechaPartido • $hora • $fase\n$sede',
-                                    ),
-                                    isThreeLine: true,
-                                    trailing: Checkbox(
-                                      value: seleccionado,
-                                      onChanged: (_) {
-                                        cambiarSeleccion(doc.id);
-                                      },
-                                    ),
-                                    onTap: () {
-                                      cambiarSeleccion(doc.id);
-                                    },
-                                  ),
-                                );
+                                return tarjetaPartidoSeleccionable(doc);
                               },
                             ),
                     ),
+
                     const SizedBox(height: 16),
                     SizedBox(
-                      height: 48,
+                      height: 50,
                       child: FilledButton.icon(
                         onPressed: guardando
                             ? null
@@ -3024,30 +3297,276 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
 class TablaPosicionesPage extends StatelessWidget {
   const TablaPosicionesPage({super.key});
 
-  String obtenerMedalla(int posicion) {
-    if (posicion == 1) return '🥇';
-    if (posicion == 2) return '🥈';
-    if (posicion == 3) return '🥉';
-    return '#$posicion';
+  int obtenerPuntos(Map<String, dynamic> data) {
+    return (data['puntosActuales'] as num?)?.toInt() ?? 0;
   }
 
-  Color obtenerColorRanking(int posicion) {
-    if (posicion == 1) return Colors.amber.shade100;
-    if (posicion == 2) return Colors.grey.shade200;
-    if (posicion == 3) return Colors.brown.shade100;
-    return Colors.white;
+  String obtenerNombre(Map<String, dynamic> data) {
+    return data['nombre']?.toString() ?? 'Usuario';
+  }
+
+  String obtenerRol(Map<String, dynamic> data) {
+    return data['rol']?.toString() ?? 'jugador';
+  }
+
+  String textoRol(String rol) {
+    switch (rol) {
+      case 'jugador':
+        return 'Jugador';
+      case 'administrador':
+        return 'Administrador';
+      default:
+        return rol;
+    }
+  }
+
+  String medallaRanking(int posicion) {
+    switch (posicion) {
+      case 1:
+        return '🥇';
+      case 2:
+        return '🥈';
+      case 3:
+        return '🥉';
+      default:
+        return '#$posicion';
+    }
+  }
+
+  Color colorRanking(int posicion, BuildContext context) {
+    switch (posicion) {
+      case 1:
+        return Colors.amber.shade700;
+      case 2:
+        return Colors.blueGrey.shade300;
+      case 3:
+        return Colors.brown.shade400;
+      default:
+        return AppEstilos.verdePrincipal(context);
+    }
+  }
+
+  Widget tarjetaResumenRanking({
+    required BuildContext context,
+    required int totalJugadores,
+    required int mayorPuntaje,
+  }) {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 25,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.leaderboard,
+                color: AppEstilos.verdePrincipal(context),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Ranking actual',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Participantes activos: $totalJugadores',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$mayorPuntaje pts',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                    color: AppEstilos.textoPrincipal(context),
+                  ),
+                ),
+                Text(
+                  'mayor puntaje',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppEstilos.textoSecundario(context),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaPodio({
+    required BuildContext context,
+    required int posicion,
+    required Map<String, dynamic> data,
+  }) {
+    final nombre = obtenerNombre(data);
+    final rol = obtenerRol(data);
+    final puntos = obtenerPuntos(data);
+    final color = colorRanking(posicion, context);
+
+    final esOscuro = AppEstilos.esOscuro(context);
+
+    return Card(
+      color: esOscuro && posicion == 1
+          ? color.withOpacity(0.18)
+          : AppEstilos.tarjeta(context),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: posicion == 1 ? color.withOpacity(0.45) : Colors.transparent,
+            width: posicion == 1 ? 1.2 : 0,
+          ),
+        ),
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: AppEstilos.esOscuro(context)
+                  ? color.withOpacity(0.18)
+                  : color.withOpacity(0.24),
+              child: Text(
+                medallaRanking(posicion),
+                style: const TextStyle(fontSize: 24),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: posicion == 1 ? 21 : 19,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    textoRol(rol),
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              '$puntos pts',
+              style: TextStyle(
+                fontSize: posicion == 1 ? 24 : 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaJugadorNormal({
+    required BuildContext context,
+    required int posicion,
+    required Map<String, dynamic> data,
+  }) {
+    final nombre = obtenerNombre(data);
+    final rol = obtenerRol(data);
+    final puntos = obtenerPuntos(data);
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: AppEstilos.esOscuro(context)
+              ? AppEstilos.verdePrincipal(context).withOpacity(0.16)
+              : Colors.green.shade100,
+          child: Text(
+            '#$posicion',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppEstilos.verdePrincipal(context),
+            ),
+          ),
+        ),
+        title: Text(
+          nombre,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: AppEstilos.textoPrincipal(context),
+          ),
+        ),
+        subtitle: Text(
+          textoRol(rol),
+          style: AppEstilos.textoSecundarioStyle(context),
+        ),
+        trailing: Text(
+          '$puntos pts',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppEstilos.textoPrincipal(context),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> filtrarYOrdenarUsuarios(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final usuarios = docs.where((doc) {
+      final data = doc.data();
+      final rol = obtenerRol(data);
+      final activo = data['activo'] == true;
+
+      return activo && (rol == 'jugador' || rol == 'administrador');
+    }).toList();
+
+    usuarios.sort((a, b) {
+      final dataA = a.data();
+      final dataB = b.data();
+
+      final puntosA = obtenerPuntos(dataA);
+      final puntosB = obtenerPuntos(dataB);
+
+      final comparacionPuntos = puntosB.compareTo(puntosA);
+
+      if (comparacionPuntos != 0) {
+        return comparacionPuntos;
+      }
+
+      return obtenerNombre(dataA).compareTo(obtenerNombre(dataB));
+    });
+
+    return usuarios;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
-      appBar: AppBar(title: const Text('Tabla de posiciones')),
+      backgroundColor: AppEstilos.fondo(context),
+      appBar: AppBar(title: const Text('Ranking')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('usuarios')
-            .orderBy('puntosActuales', descending: true)
-            .snapshots(),
+        stream: FirebaseFirestore.instance.collection('usuarios').snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -3058,111 +3577,91 @@ class TablaPosicionesPage extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Error al cargar la tabla:\n${snapshot.error}',
+                  'Error al cargar ranking:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
           }
 
-          final usuarios =
-              snapshot.data?.docs.where((doc) {
-                final data = doc.data();
-                final rol = data['rol']?.toString() ?? 'jugador';
-
-                return data['activo'] == true &&
-                    (rol == 'jugador' || rol == 'administrador');
-              }).toList() ??
-              [];
+          final usuarios = filtrarYOrdenarUsuarios(snapshot.data?.docs ?? []);
 
           if (usuarios.isEmpty) {
-            return const Center(
-              child: Text('No hay usuarios activos registrados.'),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.leaderboard,
+                          size: 56,
+                          color: AppEstilos.textoSecundario(context),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Todavía no hay participantes activos en el ranking.',
+                          textAlign: TextAlign.center,
+                          style: AppEstilos.tituloTarjeta(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
-          return Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Ranking actual',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Puntos acumulados desde el último reinicio o desde el inicio del juego.',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: usuarios.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final posicion = index + 1;
-                          final data = usuarios[index].data();
+          final mayorPuntaje = obtenerPuntos(usuarios.first.data());
 
-                          final nombre =
-                              data['nombre']?.toString() ?? 'Usuario';
-                          final email = data['email']?.toString() ?? '';
-                          final rol = data['rol']?.toString() ?? 'jugador';
-                          final puntos =
-                              (data['puntosActuales'] as num?)?.toInt() ?? 0;
-
-                          return Card(
-                            color: obtenerColorRanking(posicion),
-                            elevation: posicion <= 3 ? 4 : 1,
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: Colors.green.shade700,
-                                child: Text(
-                                  obtenerMedalla(posicion),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                              title: Text(
-                                nombre,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Text('$email\nRol: $rol'),
-                              isThreeLine: true,
-                              trailing: Text(
-                                '$puntos pts',
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              tarjetaResumenRanking(
+                context: context,
+                totalJugadores: usuarios.length,
+                mayorPuntaje: mayorPuntaje,
               ),
-            ),
+              const SizedBox(height: 20),
+
+              Text('Podio', style: AppEstilos.tituloTarjeta(context)),
+              const SizedBox(height: 10),
+
+              ...usuarios.take(3).toList().asMap().entries.map((entry) {
+                final index = entry.key;
+                final doc = entry.value;
+
+                return tarjetaPodio(
+                  context: context,
+                  posicion: index + 1,
+                  data: doc.data(),
+                );
+              }),
+
+              if (usuarios.length > 3) ...[
+                const SizedBox(height: 22),
+                Text(
+                  'Otros participantes',
+                  style: AppEstilos.tituloTarjeta(context),
+                ),
+                const SizedBox(height: 10),
+                ...usuarios.skip(3).toList().asMap().entries.map((entry) {
+                  final index = entry.key;
+                  final doc = entry.value;
+
+                  return tarjetaJugadorNormal(
+                    context: context,
+                    posicion: index + 4,
+                    data: doc.data(),
+                  );
+                }),
+              ],
+            ],
           );
         },
       ),
@@ -4260,6 +4759,7 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
     final visitante = partido['equipoVisitante']?.toString() ?? 'Visitante';
 
     return Card(
+      color: AppEstilos.tarjeta(context),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -4267,19 +4767,25 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
           children: [
             Text(
               titulo,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.green,
+                color: AppEstilos.verdePrincipal(context),
               ),
             ),
             const SizedBox(height: 8),
             PartidoConBanderas(partido: partido, fontSize: 20),
             const SizedBox(height: 6),
-            Text(detallePartido(partido)),
+            Text(
+              detallePartido(partido),
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Marcador real',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -4340,64 +4846,46 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
         }
 
         return Card(
-          color: Colors.green.shade50,
+          color: AppEstilos.tarjetaSuave(context),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Resultado ya registrado:\n\n'
-                  '${data['partido1Nombre']}: ${data['p1LocalReal']} - ${data['p1VisitanteReal']}\n'
-                  '${data['partido2Nombre']}: ${data['p2LocalReal']} - ${data['p2VisitanteReal']}\n\n'
-                  'Ciclo: ${data['cicloId'] ?? 'Sin ciclo'}\n'
-                  'Pronósticos procesados: ${data['totalPronosticosProcesados'] ?? 0}\n'
-                  'Puntos entregados: ${data['totalPuntosEntregados'] ?? 0}\n'
-                  'Ganador: $textoGanador\n'
-                  'Premio calculado: ${hayGanador ? formatoDinero(montoPremioCalculado) : 'No aplica'}\n'
-                  'Días incluidos en premio: ${diasPremio is List && diasPremio.isNotEmpty ? diasPremio.join(', ') : 'Ninguno'}\n'
-                  'Premio entregado: ${premioEntregado ? 'Sí' : 'No'}\n'
-                  'Ciclo cerrado: ${cicloCerrado ? 'Sí' : 'No'}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.fact_check,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Resultado registrado',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
+                      ),
+                    ),
+                  ],
                 ),
-                if (hayGanador && !premioEntregado) ...[
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                    ),
-                    onPressed: procesando
-                        ? null
-                        : () => confirmarPremioEntregado(fecha),
-                    icon: const Icon(Icons.payments),
-                    label: const Text('Confirmar premio entregado'),
-                  ),
-                ],
-                if (hayGanador && premioEntregado) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.green.shade100,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Premio entregado correctamente.',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ),
-                ],
-                if (hayGanador && !cicloCerrado) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: procesando
-                        ? null
-                        : () => cerrarCicloYReiniciarPuntos(data),
-                    icon: const Icon(Icons.restart_alt),
-                    label: const Text('Cerrar ciclo y reiniciar puntos'),
-                  ),
-                ],
+                const SizedBox(height: 12),
+                Text(
+                  '${data['partido1Nombre']}: ${data['p1LocalReal']} - ${data['p1VisitanteReal']}',
+                  style: AppEstilos.textoNormal(context),
+                ),
+                Text(
+                  '${data['partido2Nombre']}: ${data['p2LocalReal']} - ${data['p2VisitanteReal']}',
+                  style: AppEstilos.textoNormal(context),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Premio entregado: ${premioEntregado ? 'Sí' : 'No'}',
+                  style: AppEstilos.textoSecundarioStyle(context),
+                ),
+                Text(
+                  'Ciclo cerrado: ${cicloCerrado ? 'Sí' : 'No'}',
+                  style: AppEstilos.textoSecundarioStyle(context),
+                ),
               ],
             ),
           ),
@@ -4408,16 +4896,17 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
 
   Widget selectorFechaResultado() {
     return Card(
+      color: AppEstilos.tarjeta(context),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Fecha de resultados',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: AppEstilos.tituloTarjeta(context),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SelectorFechaNavegable(
               controller: fechaController,
               label: 'Fecha',
@@ -4446,7 +4935,7 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Registrar resultados reales')),
       body: FutureBuilder<DatosDiaPronostico?>(
         future: datosDiaFuture,
@@ -4479,6 +4968,7 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
                     selectorFechaResultado(),
                     const SizedBox(height: 24),
                     Card(
+                      color: AppEstilos.tarjeta(context),
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -4486,21 +4976,19 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
                             Icon(
                               Icons.event_busy,
                               size: 54,
-                              color: Colors.grey.shade600,
+                              color: AppEstilos.textoSecundario(context),
                             ),
                             const SizedBox(height: 16),
                             Text(
                               'No hay partidos seleccionados para la fecha ${fechaController.text.trim()}.',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: AppEstilos.tituloTarjeta(context),
                             ),
                             const SizedBox(height: 8),
-                            const Text(
+                            Text(
                               'Cambia de día con las flechas o selecciona otra fecha desde el calendario.',
                               textAlign: TextAlign.center,
+                              style: AppEstilos.textoSecundarioStyle(context),
                             ),
                           ],
                         ),
@@ -4580,14 +5068,18 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
                     const SizedBox(height: 16),
                     if (mensaje != null)
                       Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: mensaje!.contains('Error')
-                              ? Colors.orange.shade50
-                              : Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
+                        padding: const EdgeInsets.all(14),
+                        decoration: AppEstilos.cajaMensaje(
+                          context,
+                          exito:
+                              !mensaje!.contains('Error') &&
+                              !mensaje!.contains('No hay') &&
+                              !mensaje!.contains('no se'),
                         ),
-                        child: Text(mensaje!),
+                        child: Text(
+                          mensaje!,
+                          style: AppEstilos.textoNormal(context),
+                        ),
                       ),
                     const SizedBox(height: 16),
                     Row(
@@ -4661,10 +5153,229 @@ class HistoricoPage extends StatelessWidget {
     return 'Hubo ganador';
   }
 
+  Color colorEstadoResultado(BuildContext context, Map<String, dynamic> data) {
+    final hayGanador = data['hayGanador'] == true;
+    final premioEntregado = data['premioEntregado'] == true;
+
+    if (hayGanador && premioEntregado) {
+      return AppEstilos.verdePrincipal(context);
+    }
+
+    if (hayGanador) {
+      return Colors.orange;
+    }
+
+    return Colors.blueGrey;
+  }
+
+  String estadoResultado(Map<String, dynamic> data) {
+    final hayGanador = data['hayGanador'] == true;
+    final premioEntregado = data['premioEntregado'] == true;
+
+    if (hayGanador && premioEntregado) {
+      return 'Premio entregado';
+    }
+
+    if (hayGanador) {
+      return 'Premio pendiente';
+    }
+
+    return 'Sin ganador';
+  }
+
+  Widget tarjetaResumenHistorico({
+    required BuildContext context,
+    required int totalDias,
+    required int diasConGanador,
+  }) {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 25,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.history,
+                color: AppEstilos.verdePrincipal(context),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Días registrados',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Consulta resultados, ganadores y pronósticos.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '$totalDias',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppEstilos.textoPrincipal(context),
+                  ),
+                ),
+                Text(
+                  '$diasConGanador con ganador',
+                  style: AppEstilos.textoSecundarioStyle(context),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaResultadoHistorico({
+    required BuildContext context,
+    required QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  }) {
+    final data = doc.data();
+
+    final fecha = data['fecha']?.toString() ?? doc.id;
+
+    final p1LocalReal = data['p1LocalReal'] ?? '-';
+    final p1VisitanteReal = data['p1VisitanteReal'] ?? '-';
+    final p2LocalReal = data['p2LocalReal'] ?? '-';
+    final p2VisitanteReal = data['p2VisitanteReal'] ?? '-';
+
+    final totalPronosticos = data['totalPronosticosProcesados'] ?? 0;
+    final totalPuntos = data['totalPuntosEntregados'] ?? 0;
+
+    final montoPremio =
+        (data['montoPremioTotalCalculado'] as num?)?.toDouble() ?? 0;
+
+    final colorEstado = colorEstadoResultado(context, data);
+    final estado = estadoResultado(data);
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => HistoricoDetallePage(fecha: fecha),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: colorEstado.withOpacity(0.16),
+                child: Icon(Icons.fact_check, color: colorEstado),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fecha,
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorEstado.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        estado,
+                        style: TextStyle(
+                          color: colorEstado,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    PartidoGuardadoConBanderas(
+                      data: data,
+                      prefijo: 'partido1',
+                      fontSize: 15,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Resultado: $p1LocalReal - $p1VisitanteReal',
+                      style: AppEstilos.textoNormal(context),
+                    ),
+                    const SizedBox(height: 10),
+                    PartidoGuardadoConBanderas(
+                      data: data,
+                      prefijo: 'partido2',
+                      fontSize: 15,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Resultado: $p2LocalReal - $p2VisitanteReal',
+                      style: AppEstilos.textoNormal(context),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      textoGanador(data),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: colorEstado,
+                      ),
+                    ),
+                    Text(
+                      'Pronósticos: $totalPronosticos • Puntos entregados: $totalPuntos',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                    Text(
+                      'Premio calculado: ${formatoDinero(montoPremio)}',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: AppEstilos.textoSecundario(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Histórico')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
@@ -4683,6 +5394,7 @@ class HistoricoPage extends StatelessWidget {
                 child: Text(
                   'Error al cargar histórico:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
@@ -4691,112 +5403,62 @@ class HistoricoPage extends StatelessWidget {
           final resultados = snapshot.data?.docs ?? [];
 
           if (resultados.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Todavía no hay resultados registrados.',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.all(24),
+                child: Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.history,
+                          size: 56,
+                          color: AppEstilos.textoSecundario(context),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Todavía no hay resultados registrados.',
+                          textAlign: TextAlign.center,
+                          style: AppEstilos.tituloTarjeta(context),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             );
           }
 
+          final diasConGanador = resultados.where((doc) {
+            final data = doc.data();
+            return data['hayGanador'] == true;
+          }).length;
+
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Días registrados',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Consulta los resultados reales, pronósticos y puntos entregados por cada día.',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Expanded(
-                      child: ListView.separated(
-                        itemCount: resultados.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final doc = resultados[index];
-                          final data = doc.data();
-
-                          final fecha = data['fecha']?.toString() ?? doc.id;
-                          final partido1Nombre =
-                              data['partido1Nombre']?.toString() ?? 'Partido 1';
-                          final partido2Nombre =
-                              data['partido2Nombre']?.toString() ?? 'Partido 2';
-
-                          final p1LocalReal = data['p1LocalReal'] ?? '-';
-                          final p1VisitanteReal =
-                              data['p1VisitanteReal'] ?? '-';
-                          final p2LocalReal = data['p2LocalReal'] ?? '-';
-                          final p2VisitanteReal =
-                              data['p2VisitanteReal'] ?? '-';
-
-                          final totalPronosticos =
-                              data['totalPronosticosProcesados'] ?? 0;
-                          final totalPuntos =
-                              data['totalPuntosEntregados'] ?? 0;
-
-                          return Card(
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: Colors.green.shade700,
-                                child: const Icon(
-                                  Icons.calendar_month,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              title: Text(
-                                fecha,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              subtitle: Text(
-                                '$partido1Nombre: $p1LocalReal - $p1VisitanteReal\n'
-                                '$partido2Nombre: $p2LocalReal - $p2VisitanteReal\n'
-                                '${textoGanador(data)}\n'
-                                'Pronósticos: $totalPronosticos • Puntos entregados: $totalPuntos',
-                              ),
-                              isThreeLine: false,
-                              trailing: const Icon(Icons.chevron_right),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        HistoricoDetallePage(fecha: fecha),
-                                  ),
-                                );
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                ),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  tarjetaResumenHistorico(
+                    context: context,
+                    totalDias: resultados.length,
+                    diasConGanador: diasConGanador,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Resultados registrados',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 10),
+                  ...resultados.map(
+                    (doc) =>
+                        tarjetaResultadoHistorico(context: context, doc: doc),
+                  ),
+                ],
               ),
             ),
           );
@@ -4862,7 +5524,29 @@ class HistoricoDetallePage extends StatelessWidget {
     return 'Hubo ganador en este día.';
   }
 
-  Widget tarjetaResultado(Map<String, dynamic> resultado) {
+  Color colorEstadoPronostico(
+    BuildContext context,
+    Map<String, dynamic> pronostico,
+  ) {
+    final acertoAmbos = pronostico['acertoAmbos'] == true;
+    final acertoPartido1 = pronostico['acertoPartido1'] == true;
+    final acertoPartido2 = pronostico['acertoPartido2'] == true;
+
+    if (acertoAmbos) {
+      return Colors.amber.shade700;
+    }
+
+    if (acertoPartido1 || acertoPartido2) {
+      return AppEstilos.verdePrincipal(context);
+    }
+
+    return Colors.blueGrey;
+  }
+
+  Widget tarjetaResultado(
+    BuildContext context,
+    Map<String, dynamic> resultado,
+  ) {
     final p1LocalReal = resultado['p1LocalReal'] ?? '-';
     final p1VisitanteReal = resultado['p1VisitanteReal'] ?? '-';
     final p2LocalReal = resultado['p2LocalReal'] ?? '-';
@@ -4877,17 +5561,60 @@ class HistoricoDetallePage extends StatelessWidget {
     final montoNoRepartido =
         (resultado['montoNoRepartido'] as num?)?.toDouble() ?? 0;
 
+    final hayGanador = resultado['hayGanador'] == true;
+    final premioEntregado = resultado['premioEntregado'] == true;
+    final cicloCerrado = resultado['cicloCerrado'] == true;
+
+    Color colorEstado = Colors.blueGrey;
+    String estado = 'Sin ganador';
+
+    if (hayGanador && premioEntregado) {
+      colorEstado = AppEstilos.verdePrincipal(context);
+      estado = 'Premio entregado';
+    } else if (hayGanador) {
+      colorEstado = Colors.orange;
+      estado = 'Premio pendiente';
+    }
+
     return Card(
+      color: AppEstilos.tarjetaSuave(context),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Resultado real - $fecha',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: colorEstado.withOpacity(0.16),
+                  child: Icon(Icons.fact_check, color: colorEstado),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Resultado real - $fecha',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colorEstado.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                estado,
+                style: TextStyle(
+                  color: colorEstado,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
             PartidoGuardadoConBanderas(
               data: resultado,
               prefijo: 'partido1',
@@ -4896,7 +5623,10 @@ class HistoricoDetallePage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Resultado: $p1LocalReal - $p1VisitanteReal',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
             ),
             const SizedBox(height: 14),
             PartidoGuardadoConBanderas(
@@ -4907,30 +5637,57 @@ class HistoricoDetallePage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               'Resultado: $p2LocalReal - $p2VisitanteReal',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              textoGanador(resultado),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.green,
+                color: AppEstilos.textoPrincipal(context),
               ),
             ),
-            const SizedBox(height: 12),
-            Text('Pronósticos procesados: $totalPronosticos'),
-            Text('Puntos entregados del día: $totalPuntos'),
-            Text('Último ajuste aplicado a la tabla: $ajuste'),
-            const SizedBox(height: 8),
-            Text('Premio calculado: ${formatoDinero(montoPremio)}'),
-            Text('Monto no repartido: ${formatoDinero(montoNoRepartido)}'),
+            const SizedBox(height: 16),
+            Text(
+              textoGanador(resultado),
+              style: TextStyle(fontWeight: FontWeight.bold, color: colorEstado),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Pronósticos procesados: $totalPronosticos',
+              style: AppEstilos.textoNormal(context),
+            ),
+            Text(
+              'Puntos entregados del día: $totalPuntos',
+              style: AppEstilos.textoNormal(context),
+            ),
+            Text(
+              'Último ajuste aplicado a la tabla: $ajuste',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Premio calculado: ${formatoDinero(montoPremio)}',
+              style: AppEstilos.textoNormal(context),
+            ),
+            Text(
+              'Monto no repartido: ${formatoDinero(montoNoRepartido)}',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Premio entregado: ${premioEntregado ? 'Sí' : 'No'}',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            Text(
+              'Ciclo cerrado: ${cicloCerrado ? 'Sí' : 'No'}',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget tarjetaPronostico(Map<String, dynamic> pronostico) {
+  Widget tarjetaPronostico(
+    BuildContext context,
+    Map<String, dynamic> pronostico,
+  ) {
     final usuarioNombre = pronostico['usuarioNombre']?.toString() ?? 'Usuario';
 
     final p1GolesLocal = pronostico['p1GolesLocal'] ?? '-';
@@ -4942,6 +5699,7 @@ class HistoricoDetallePage extends StatelessWidget {
     final acertoPartido2 = pronostico['acertoPartido2'] == true;
     final acertoAmbos = pronostico['acertoAmbos'] == true;
     final puntosGanados = pronostico['puntosGanados'] ?? 0;
+
     final montoParticipacion =
         (pronostico['montoParticipacion'] as num?)?.toDouble() ?? 0;
 
@@ -4953,24 +5711,56 @@ class HistoricoDetallePage extends StatelessWidget {
       estadoTexto = 'Sumó 1 punto';
     }
 
+    final colorEstado = colorEstadoPronostico(context, pronostico);
+
     return Card(
+      color: AppEstilos.tarjeta(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              usuarioNombre,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: colorEstado.withOpacity(0.16),
+                  child: Icon(
+                    acertoAmbos ? Icons.emoji_events : Icons.person,
+                    color: colorEstado,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    usuarioNombre,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                ),
+                Text(
+                  '$puntosGanados pts',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: colorEstado,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 14),
             PartidoGuardadoConBanderas(
               data: pronostico,
               prefijo: 'partido1',
               fontSize: 15,
             ),
             const SizedBox(height: 4),
-            Text('Pronóstico: $p1GolesLocal - $p1GolesVisitante'),
+            Text(
+              'Pronóstico: $p1GolesLocal - $p1GolesVisitante',
+              style: AppEstilos.textoNormal(context),
+            ),
             const SizedBox(height: 10),
             PartidoGuardadoConBanderas(
               data: pronostico,
@@ -4978,19 +5768,30 @@ class HistoricoDetallePage extends StatelessWidget {
               fontSize: 15,
             ),
             const SizedBox(height: 4),
-            Text('Pronóstico: $p2GolesLocal - $p2GolesVisitante'),
-            const SizedBox(height: 10),
             Text(
-              estadoTexto,
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: acertoAmbos || acertoPartido1 || acertoPartido2
-                    ? Colors.green
-                    : Colors.black54,
+              'Pronóstico: $p2GolesLocal - $p2GolesVisitante',
+              style: AppEstilos.textoNormal(context),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colorEstado.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                estadoTexto,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: colorEstado,
+                ),
               ),
             ),
-            Text('Puntos ganados este día: $puntosGanados'),
-            Text('Aporte al fondo: ${formatoDinero(montoParticipacion)}'),
+            const SizedBox(height: 8),
+            Text(
+              'Aporte al fondo: ${formatoDinero(montoParticipacion)}',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
           ],
         ),
       ),
@@ -5000,7 +5801,7 @@ class HistoricoDetallePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: Text('Detalle $fecha')),
       body: FutureBuilder<Map<String, dynamic>>(
         future: cargarDetalle(),
@@ -5016,6 +5817,7 @@ class HistoricoDetallePage extends StatelessWidget {
                 child: Text(
                   'Error al cargar detalle:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
@@ -5027,8 +5829,21 @@ class HistoricoDetallePage extends StatelessWidget {
               data['pronosticos'] as List<Map<String, dynamic>>? ?? [];
 
           if (resultado == null) {
-            return const Center(
-              child: Text('No se encontró el resultado de este día.'),
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'No se encontró el resultado de este día.',
+                      textAlign: TextAlign.center,
+                      style: AppEstilos.textoNormal(context),
+                    ),
+                  ),
+                ),
+              ),
             );
           }
 
@@ -5036,26 +5851,30 @@ class HistoricoDetallePage extends StatelessWidget {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: ListView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 children: [
-                  tarjetaResultado(resultado),
-                  const SizedBox(height: 16),
-                  const Text(
+                  tarjetaResultado(context, resultado),
+                  const SizedBox(height: 20),
+                  Text(
                     'Pronósticos registrados',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: AppEstilos.tituloTarjeta(context),
                   ),
                   const SizedBox(height: 12),
                   if (pronosticos.isEmpty)
-                    const Card(
+                    Card(
+                      color: AppEstilos.tarjeta(context),
                       child: Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         child: Text(
                           'No hubo pronósticos registrados para este día.',
+                          style: AppEstilos.textoSecundarioStyle(context),
                         ),
                       ),
                     )
                   else
-                    ...pronosticos.map(tarjetaPronostico),
+                    ...pronosticos.map(
+                      (pronostico) => tarjetaPronostico(context, pronostico),
+                    ),
                 ],
               ),
             ),
@@ -5534,43 +6353,184 @@ class _HerramientasDesarrolladorPageState
     );
   }
 
+  Widget tarjetaZonaPruebas() {
+    return Card(
+      color: AppEstilos.esOscuro(context)
+          ? const Color(0xFF2A1515)
+          : Colors.red.shade50,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Colors.redAccent.withOpacity(0.16),
+              child: const Icon(
+                Icons.warning,
+                color: Colors.redAccent,
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Zona de pruebas',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.esOscuro(context)
+                          ? Colors.redAccent
+                          : Colors.red.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Estas acciones son solo para limpiar datos ficticios antes de usar la app de manera real.',
+                    style: AppEstilos.textoNormal(context),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent.withOpacity(0.13),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: Colors.redAccent.withOpacity(0.28),
+                      ),
+                    ),
+                    child: const Text(
+                      'Acciones irreversibles',
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget mensajeHerramientas() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esError = mensaje!.contains('Error');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: !esError),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
+    );
+  }
+
+  Widget tarjetaAccionPeligro({
+    required IconData icono,
+    required String titulo,
+    required String descripcion,
+    required VoidCallback? onTap,
+  }) {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: procesando ? null : onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: Colors.redAccent.withOpacity(0.15),
+                child: Icon(icono, color: Colors.redAccent),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      titulo,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      descripcion,
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: AppEstilos.textoSecundario(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaRecordatorioProduccion() {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.verified_user,
+              color: AppEstilos.verdePrincipal(context),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Antes de usar la app de forma real, recuerda limpiar los datos ficticios de pruebas y crear un commit estable en GitHub.',
+                style: AppEstilos.textoNormal(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Herramientas de desarrollador')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 760),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Card(
-                  color: Colors.red.shade50,
-                  child: const Padding(
-                    padding: EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Zona de pruebas',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.red,
-                          ),
-                        ),
-                        SizedBox(height: 8),
-                        Text(
-                          'Estas acciones son solo para limpiar datos ficticios antes de usar la app de manera real.',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                tarjetaZonaPruebas(),
                 const SizedBox(height: 20),
+
                 if (procesando)
                   const Center(
                     child: Padding(
@@ -5578,42 +6538,56 @@ class _HerramientasDesarrolladorPageState
                       child: CircularProgressIndicator(),
                     ),
                   ),
+
                 if (mensaje != null) ...[
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: mensaje!.contains('Error')
-                          ? Colors.orange.shade50
-                          : Colors.green.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(mensaje!),
-                  ),
+                  mensajeHerramientas(),
                   const SizedBox(height: 20),
                 ],
-                botonPeligro(
+
+                Text(
+                  'Limpieza de datos',
+                  style: AppEstilos.tituloTarjeta(context),
+                ),
+                const SizedBox(height: 10),
+
+                tarjetaAccionPeligro(
                   icono: Icons.restart_alt,
-                  texto: 'Eliminar ciclos y reiniciar a ciclo 1',
-                  onPressed: eliminarCiclosYReiniciar,
+                  titulo: 'Eliminar ciclos y reiniciar a ciclo 1',
+                  descripcion:
+                      'Borra los ciclos registrados y deja activo nuevamente el ciclo inicial.',
+                  onTap: eliminarCiclosYReiniciar,
                 ),
-                const SizedBox(height: 14),
-                botonPeligro(
+                const SizedBox(height: 12),
+
+                tarjetaAccionPeligro(
                   icono: Icons.delete_forever,
-                  texto: 'Eliminar resultados registrados',
-                  onPressed: eliminarResultadosRegistrados,
+                  titulo: 'Eliminar resultados registrados',
+                  descripcion:
+                      'Borra resultados reales, reinicia puntos y devuelve los días al estado abierto.',
+                  onTap: eliminarResultadosRegistrados,
                 ),
-                const SizedBox(height: 14),
-                botonPeligro(
+                const SizedBox(height: 12),
+
+                tarjetaAccionPeligro(
                   icono: Icons.money_off,
-                  texto: 'Eliminar registros de abonos',
-                  onPressed: eliminarRegistrosDeAbonos,
+                  titulo: 'Eliminar registros de abonos',
+                  descripcion:
+                      'Borra movimientos económicos, fondos, participaciones, premios y saldos de prueba.',
+                  onTap: eliminarRegistrosDeAbonos,
                 ),
-                const SizedBox(height: 14),
-                botonPeligro(
+                const SizedBox(height: 12),
+
+                tarjetaAccionPeligro(
                   icono: Icons.delete_sweep,
-                  texto: 'Eliminar pronósticos de todos los usuarios',
-                  onPressed: eliminarPronosticosDeUsuarios,
+                  titulo: 'Eliminar pronósticos de todos los usuarios',
+                  descripcion:
+                      'Borra pronósticos y participaciones, pero conserva los abonos registrados.',
+                  onTap: eliminarPronosticosDeUsuarios,
                 ),
+
+                const SizedBox(height: 20),
+                tarjetaRecordatorioProduccion(),
+                const SizedBox(height: 20),
               ],
             ),
           ),
@@ -5854,11 +6828,8 @@ class _RegistrarJugadorPageState extends State<RegistrarJugadorPage> {
       controller: controller,
       obscureText: oculto,
       keyboardType: tipo,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        prefixIcon: Icon(icono),
-      ),
+      enabled: !guardando,
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icono)),
     );
   }
 
@@ -5867,7 +6838,6 @@ class _RegistrarJugadorPageState extends State<RegistrarJugadorPage> {
       value: rolSeleccionado,
       decoration: const InputDecoration(
         labelText: 'Rol del usuario',
-        border: OutlineInputBorder(),
         prefixIcon: Icon(Icons.admin_panel_settings),
       ),
       items: const [
@@ -5882,102 +6852,235 @@ class _RegistrarJugadorPageState extends State<RegistrarJugadorPage> {
 
               setState(() {
                 rolSeleccionado = valor;
+                mensaje = null;
               });
             },
+    );
+  }
+
+  Widget tarjetaEncabezadoRegistroUsuario() {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.person_add,
+                color: AppEstilos.verdePrincipal(context),
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Nuevo usuario',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Crea una cuenta para un familiar. Podrá ingresar con username y contraseña.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaInfoRol() {
+    String descripcion = '';
+
+    switch (rolSeleccionado) {
+      case 'jugador':
+        descripcion =
+            'Podrá pronosticar, ver partidos, ranking, histórico y fondo acumulado.';
+        break;
+      case 'administrador':
+        descripcion =
+            'Tendrá permisos de jugador y además podrá seleccionar partidos, registrar resultados y abonos.';
+        break;
+      case 'desarrollador':
+        descripcion =
+            'Tendrá acceso completo, incluyendo administración de usuarios y herramientas de prueba.';
+        break;
+    }
+
+    Color colorRol = AppEstilos.verdePrincipal(context);
+
+    if (rolSeleccionado == 'administrador') {
+      colorRol = Colors.orange;
+    } else if (rolSeleccionado == 'desarrollador') {
+      colorRol = Colors.redAccent;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colorRol.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colorRol.withOpacity(0.28)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline, color: colorRol),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              descripcion,
+              style: TextStyle(color: AppEstilos.textoPrincipal(context)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget mensajeRegistroUsuario() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esExito = mensaje!.contains('correctamente');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: esExito),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Registrar usuario')),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
+          constraints: const BoxConstraints(maxWidth: 620),
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Icon(Icons.person_add, size: 56, color: Colors.green),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Nuevo usuario',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Crea una cuenta para un familiar. El usuario iniciará sesión con username y contraseña.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
-                    campoTexto(
-                      controller: nombreController,
-                      label: 'Nombre visible',
-                      icono: Icons.person,
-                    ),
-                    const SizedBox(height: 16),
-                    campoTexto(
-                      controller: usernameController,
-                      label: 'Usuario',
-                      icono: Icons.account_circle,
-                    ),
-                    const SizedBox(height: 16),
-                    selectorRol(),
-                    const SizedBox(height: 16),
-                    campoTexto(
-                      controller: passwordController,
-                      label: 'Contraseña temporal',
-                      icono: Icons.lock,
-                      oculto: true,
-                    ),
-                    const SizedBox(height: 16),
-                    campoTexto(
-                      controller: confirmarPasswordController,
-                      label: 'Confirmar contraseña',
-                      icono: Icons.lock_outline,
-                      oculto: true,
-                    ),
-                    const SizedBox(height: 16),
-                    if (mensaje != null)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: mensaje!.contains('correctamente')
-                              ? Colors.green.shade50
-                              : Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(8),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tarjetaEncabezadoRegistroUsuario(),
+                const SizedBox(height: 16),
+
+                Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Datos de la cuenta',
+                          style: AppEstilos.tituloTarjeta(context),
                         ),
-                        child: Text(mensaje!),
-                      ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 50,
-                      child: FilledButton.icon(
-                        onPressed: guardando ? null : registrarJugador,
-                        icon: guardando
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save),
-                        label: const Text('Registrar usuario'),
-                      ),
+                        const SizedBox(height: 16),
+
+                        campoTexto(
+                          controller: nombreController,
+                          label: 'Nombre visible',
+                          icono: Icons.person,
+                        ),
+                        const SizedBox(height: 16),
+
+                        campoTexto(
+                          controller: usernameController,
+                          label: 'Username',
+                          icono: Icons.account_circle,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'El usuario iniciará sesión con este nombre, sin escribir correo.',
+                          style: AppEstilos.textoSecundarioStyle(context),
+                        ),
+
+                        const SizedBox(height: 16),
+                        selectorRol(),
+                        const SizedBox(height: 12),
+                        tarjetaInfoRol(),
+
+                        const SizedBox(height: 16),
+                        campoTexto(
+                          controller: passwordController,
+                          label: 'Contraseña temporal',
+                          icono: Icons.lock,
+                          oculto: true,
+                        ),
+
+                        const SizedBox(height: 16),
+                        campoTexto(
+                          controller: confirmarPasswordController,
+                          label: 'Confirmar contraseña',
+                          icono: Icons.lock_outline,
+                          oculto: true,
+                        ),
+
+                        const SizedBox(height: 16),
+                        mensajeRegistroUsuario(),
+                        if (mensaje != null) const SizedBox(height: 16),
+
+                        SizedBox(
+                          height: 50,
+                          child: FilledButton.icon(
+                            onPressed: guardando ? null : registrarJugador,
+                            icon: guardando
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.save),
+                            label: const Text('Registrar usuario'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+
+                const SizedBox(height: 16),
+                Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.security,
+                          color: AppEstilos.verdePrincipal(context),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'El correo interno se genera automáticamente usando el dominio $dominioInternoAuth. '
+                            'El usuario solo deberá recordar su username y contraseña.',
+                            style: AppEstilos.textoSecundarioStyle(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -6010,6 +7113,288 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
       default:
         return rol;
     }
+  }
+
+  Color colorRolUsuario(String rol) {
+    switch (rol) {
+      case 'administrador':
+        return Colors.orange;
+      case 'desarrollador':
+        return Colors.redAccent;
+      case 'jugador':
+      default:
+        return AppEstilos.verdePrincipal(context);
+    }
+  }
+
+  Widget chipGestion({
+    required String texto,
+    required Color color,
+    IconData? icono,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.13),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icono != null) ...[
+            Icon(icono, size: 14, color: color),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            texto,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget tarjetaEncabezadoGestionUsuarios({
+    required int totalUsuarios,
+    required int usuariosActivos,
+  }) {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.manage_accounts,
+                color: AppEstilos.verdePrincipal(context),
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Administrar usuarios',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Edita nombres, roles, estado y puntos de los participantes.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      chipGestion(
+                        texto: '$totalUsuarios usuarios',
+                        color: AppEstilos.verdePrincipal(context),
+                        icono: Icons.people,
+                      ),
+                      chipGestion(
+                        texto: '$usuariosActivos activos',
+                        color: Colors.blueGrey,
+                        icono: Icons.check_circle,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget mensajeGestionUsuarios() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esError = mensaje!.contains('Error');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: !esError),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
+    );
+  }
+
+  Widget tarjetaUsuarioGestion(
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+
+    final uid = doc.id;
+    final nombre = data['nombre']?.toString() ?? 'Usuario';
+    final username = data['username']?.toString() ?? '';
+    final email = data['email']?.toString() ?? '';
+    final rol = data['rol']?.toString() ?? 'jugador';
+    final activo = data['activo'] == true;
+
+    final puntos = (data['puntosActuales'] as num?)?.toInt() ?? 0;
+    final saldo = (data['saldoDisponible'] as num?)?.toDouble() ?? 0;
+    final totalAbonado = (data['totalAbonado'] as num?)?.toDouble() ?? 0;
+    final totalGastado = (data['totalGastado'] as num?)?.toDouble() ?? 0;
+
+    final colorRol = colorRolUsuario(rol);
+    final colorEstado = activo
+        ? AppEstilos.verdePrincipal(context)
+        : Colors.redAccent;
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: colorRol.withOpacity(0.16),
+              child: Icon(
+                rol == 'desarrollador'
+                    ? Icons.code
+                    : rol == 'administrador'
+                    ? Icons.admin_panel_settings
+                    : Icons.person,
+                color: colorRol,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  if (username.isNotEmpty)
+                    Text(
+                      '@$username',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  if (email.isNotEmpty)
+                    Text(
+                      email,
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      chipGestion(
+                        texto: nombreRol(rol),
+                        color: colorRol,
+                        icono: Icons.badge,
+                      ),
+                      chipGestion(
+                        texto: activo ? 'Activo' : 'Inactivo',
+                        color: colorEstado,
+                        icono: activo ? Icons.check_circle : Icons.block,
+                      ),
+                      chipGestion(
+                        texto: '$puntos pts',
+                        color: Colors.amber.shade700,
+                        icono: Icons.emoji_events,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Saldo: ${formatoDinero(saldo)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                  ),
+                  Text(
+                    'Abonado: ${formatoDinero(totalAbonado)} • Gastado: ${formatoDinero(totalGastado)}',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+            PopupMenuButton<String>(
+              enabled: !procesando,
+              icon: Icon(
+                Icons.more_vert,
+                color: AppEstilos.textoSecundario(context),
+              ),
+              onSelected: (opcion) {
+                if (opcion == 'editar') {
+                  editarUsuario(uid: uid, data: data);
+                }
+
+                if (opcion == 'estado') {
+                  cambiarEstadoUsuario(
+                    uid: uid,
+                    username: username,
+                    activoActual: activo,
+                  );
+                }
+
+                if (opcion == 'puntos') {
+                  reiniciarPuntosUsuario(uid);
+                }
+              },
+              itemBuilder: (context) {
+                return [
+                  const PopupMenuItem(
+                    value: 'editar',
+                    child: ListTile(
+                      leading: Icon(Icons.edit),
+                      title: Text('Editar usuario'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'estado',
+                    child: ListTile(
+                      leading: Icon(activo ? Icons.block : Icons.check_circle),
+                      title: Text(
+                        activo ? 'Desactivar usuario' : 'Activar usuario',
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'puntos',
+                    child: ListTile(
+                      leading: Icon(Icons.restart_alt),
+                      title: Text('Reiniciar puntos'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ];
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<bool> confirmarAccion({
@@ -6435,7 +7820,7 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Administrar usuarios')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
@@ -6454,84 +7839,80 @@ class _GestionUsuariosPageState extends State<GestionUsuariosPage> {
                 child: Text(
                   'Error al cargar usuarios:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
           }
 
           final usuarios = snapshot.data?.docs ?? [];
+          final activos = usuarios.where((doc) {
+            final data = doc.data();
+            return data['activo'] == true;
+          }).length;
+
+          if (usuarios.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Card(
+                  color: AppEstilos.tarjeta(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.people,
+                          size: 56,
+                          color: AppEstilos.textoSecundario(context),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No hay usuarios registrados.',
+                          textAlign: TextAlign.center,
+                          style: AppEstilos.tituloTarjeta(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
 
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 820),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Card(
-                      child: Padding(
-                        padding: EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Usuarios registrados',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Desde aquí puedes editar nombre, username, rol, estado y puntos. La eliminación real de Firebase Auth se hará más adelante con backend seguro.',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  tarjetaEncabezadoGestionUsuarios(
+                    totalUsuarios: usuarios.length,
+                    usuariosActivos: activos,
+                  ),
+
+                  if (procesando) ...[
                     const SizedBox(height: 16),
-                    if (procesando)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    if (mensaje != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color:
-                              mensaje!.contains('Error') ||
-                                  mensaje!.contains('vacíos') ||
-                                  mensaje!.contains('uso')
-                              ? Colors.orange.shade50
-                              : Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(mensaje!),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    Expanded(
-                      child: usuarios.isEmpty
-                          ? const Center(
-                              child: Text('No hay usuarios registrados.'),
-                            )
-                          : ListView.separated(
-                              itemCount: usuarios.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(height: 12),
-                              itemBuilder: (context, index) {
-                                final doc = usuarios[index];
-                                return tarjetaUsuario(
-                                  uid: doc.id,
-                                  data: doc.data(),
-                                );
-                              },
-                            ),
-                    ),
+                    const Center(child: CircularProgressIndicator()),
                   ],
-                ),
+
+                  if (mensaje != null) ...[
+                    const SizedBox(height: 16),
+                    mensajeGestionUsuarios(),
+                  ],
+
+                  const SizedBox(height: 20),
+                  Text(
+                    'Usuarios registrados',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 10),
+
+                  ...usuarios.map(tarjetaUsuarioGestion),
+
+                  const SizedBox(height: 20),
+                ],
               ),
             ),
           );
@@ -6669,35 +8050,196 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
     final username = data['username']?.toString() ?? '';
     final rol = data['rol']?.toString() ?? 'jugador';
     final activo = data['activo'] == true;
+
     final saldo = (data['saldoDisponible'] as num?)?.toDouble() ?? 0;
     final totalAbonado = (data['totalAbonado'] as num?)?.toDouble() ?? 0;
     final totalGastado = (data['totalGastado'] as num?)?.toDouble() ?? 0;
 
     return Card(
-      color: Colors.green.shade50,
+      color: AppEstilos.tarjetaSuave(context),
       child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
+        padding: const EdgeInsets.all(16),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              nombre,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.person,
+                color: AppEstilos.verdePrincipal(context),
+              ),
             ),
-            const SizedBox(height: 6),
-            Text('Usuario: ${username.isEmpty ? 'Sin username' : username}'),
-            Text('Rol: $rol'),
-            Text('Estado: ${activo ? 'Activo' : 'Inactivo'}'),
-            const SizedBox(height: 8),
-            Text(
-              'Saldo disponible: ${formatoDinero(saldo)}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(nombre, style: AppEstilos.tituloTarjeta(context)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Usuario: ${username.isEmpty ? 'Sin username' : username}',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                  Text(
+                    'Rol: $rol',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                  Text(
+                    'Estado: ${activo ? 'Activo' : 'Inactivo'}',
+                    style: TextStyle(
+                      color: activo
+                          ? AppEstilos.verdePrincipal(context)
+                          : Colors.orange,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Saldo disponible: ${formatoDinero(saldo)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                  ),
+                  Text(
+                    'Total abonado: ${formatoDinero(totalAbonado)}',
+                    style: AppEstilos.textoNormal(context),
+                  ),
+                  Text(
+                    'Total gastado: ${formatoDinero(totalGastado)}',
+                    style: AppEstilos.textoNormal(context),
+                  ),
+                ],
+              ),
             ),
-            Text('Total abonado: ${formatoDinero(totalAbonado)}'),
-            Text('Total gastado: ${formatoDinero(totalGastado)}'),
           ],
         ),
       ),
+    );
+  }
+
+  Widget tarjetaEncabezadoAbonos() {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 25,
+              backgroundColor: AppEstilos.verdePrincipal(
+                context,
+              ).withOpacity(0.16),
+              child: Icon(
+                Icons.account_balance_wallet,
+                color: AppEstilos.verdePrincipal(context),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Abonar saldo',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Registra pagos realizados por los participantes. Cada pronóstico consumirá \$1 del saldo disponible.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget selectorUsuarioAbono(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> usuarios,
+  ) {
+    return DropdownButtonFormField<String>(
+      value:
+          usuarioSeleccionadoId != null &&
+              usuarios.any((doc) => doc.id == usuarioSeleccionadoId)
+          ? usuarioSeleccionadoId
+          : null,
+      decoration: const InputDecoration(
+        labelText: 'Usuario',
+        prefixIcon: Icon(Icons.person),
+      ),
+      items: usuarios.map((doc) {
+        final data = doc.data();
+
+        final nombre = data['nombre']?.toString() ?? 'Usuario';
+        final username = data['username']?.toString() ?? '';
+        final rol = data['rol']?.toString() ?? 'jugador';
+        final activo = data['activo'] == true;
+
+        return DropdownMenuItem(
+          value: doc.id,
+          child: Text(
+            '$nombre ${username.isNotEmpty ? '($username)' : ''} • $rol ${activo ? '' : '• inactivo'}',
+            overflow: TextOverflow.ellipsis,
+          ),
+        );
+      }).toList(),
+      onChanged: guardando
+          ? null
+          : (valor) {
+              setState(() {
+                usuarioSeleccionadoId = valor;
+                mensaje = null;
+              });
+            },
+    );
+  }
+
+  Widget campoMontoAbono() {
+    return TextField(
+      controller: montoController,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(
+        labelText: 'Monto abonado',
+        hintText: 'Ejemplo: 5',
+        prefixIcon: Icon(Icons.attach_money),
+      ),
+    );
+  }
+
+  Widget campoObservacionAbono() {
+    return TextField(
+      controller: observacionController,
+      maxLines: 2,
+      decoration: const InputDecoration(
+        labelText: 'Observación opcional',
+        hintText: 'Ejemplo: pago en efectivo',
+        prefixIcon: Icon(Icons.note),
+      ),
+    );
+  }
+
+  Widget mensajeAbono() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esError =
+        mensaje!.contains('Error') ||
+        mensaje!.contains('válido') ||
+        mensaje!.contains('no existe');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: !esError),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
     );
   }
 
@@ -6719,10 +8261,14 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
         }).toList();
 
         if (movimientos.isEmpty) {
-          return const Card(
+          return Card(
+            color: AppEstilos.tarjeta(context),
             child: Padding(
-              padding: EdgeInsets.all(14),
-              child: Text('Todavía no hay abonos registrados.'),
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                'Todavía no hay abonos registrados.',
+                style: AppEstilos.textoSecundarioStyle(context),
+              ),
             ),
           );
         }
@@ -6730,10 +8276,7 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text(
-              'Últimos abonos',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
+            Text('Últimos abonos', style: AppEstilos.tituloTarjeta(context)),
             const SizedBox(height: 10),
             ...movimientos.map((doc) {
               final data = doc.data();
@@ -6745,19 +8288,33 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
               final observacion = data['observacion']?.toString() ?? '';
 
               return Card(
+                color: AppEstilos.tarjeta(context),
                 child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                   leading: CircleAvatar(
-                    backgroundColor: Colors.green.shade700,
-                    child: const Icon(Icons.attach_money, color: Colors.white),
+                    backgroundColor: AppEstilos.verdePrincipal(
+                      context,
+                    ).withOpacity(0.16),
+                    child: Icon(
+                      Icons.attach_money,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
                   ),
                   title: Text(
                     '$nombre ${username.isNotEmpty ? '($username)' : ''}',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
                   ),
                   subtitle: Text(
                     'Abono: ${formatoDinero(monto)}\n'
                     'Saldo nuevo: ${formatoDinero(saldoNuevo)}'
                     '${observacion.isNotEmpty ? '\nObs: $observacion' : ''}',
+                    style: AppEstilos.textoSecundarioStyle(context),
                   ),
                   isThreeLine: true,
                 ),
@@ -6772,7 +8329,7 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Registrar abonos')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
@@ -6791,6 +8348,7 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
                 child: Text(
                   'Error al cargar usuarios:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
@@ -6811,130 +8369,66 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Card(
+                    tarjetaEncabezadoAbonos(),
+                    const SizedBox(height: 16),
+
+                    Card(
+                      color: AppEstilos.tarjeta(context),
                       child: Padding(
-                        padding: EdgeInsets.all(18),
+                        padding: const EdgeInsets.all(18),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              'Abonar saldo a usuarios',
-                              style: TextStyle(
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              'Datos del abono',
+                              style: AppEstilos.tituloTarjeta(context),
                             ),
-                            SizedBox(height: 8),
-                            Text(
-                              'Registra pagos realizados por los participantes. Cada pronóstico consumirá \$1 del saldo disponible.',
+                            const SizedBox(height: 16),
+                            selectorUsuarioAbono(usuarios),
+                            const SizedBox(height: 16),
+                            if (usuarioSeleccionado != null) ...[
+                              resumenUsuarioSeleccionado(
+                                usuarioSeleccionado.data(),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            campoMontoAbono(),
+                            const SizedBox(height: 16),
+                            campoObservacionAbono(),
+                            const SizedBox(height: 16),
+                            mensajeAbono(),
+                            if (mensaje != null) const SizedBox(height: 16),
+                            SizedBox(
+                              height: 50,
+                              child: FilledButton.icon(
+                                onPressed:
+                                    guardando || usuarioSeleccionado == null
+                                    ? null
+                                    : () => registrarAbono(
+                                        usuarioId: usuarioSeleccionado!.id,
+                                        usuarioData: usuarioSeleccionado.data(),
+                                      ),
+                                icon: guardando
+                                    ? const SizedBox(
+                                        width: 20,
+                                        height: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.save),
+                                label: const Text('Registrar abono'),
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<String>(
-                      value:
-                          usuarioSeleccionadoId != null &&
-                              usuarios.any(
-                                (doc) => doc.id == usuarioSeleccionadoId,
-                              )
-                          ? usuarioSeleccionadoId
-                          : null,
-                      decoration: const InputDecoration(
-                        labelText: 'Usuario',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.person),
-                      ),
-                      items: usuarios.map((doc) {
-                        final data = doc.data();
 
-                        final nombre = data['nombre']?.toString() ?? 'Usuario';
-                        final username = data['username']?.toString() ?? '';
-                        final rol = data['rol']?.toString() ?? 'jugador';
-                        final activo = data['activo'] == true;
-
-                        return DropdownMenuItem(
-                          value: doc.id,
-                          child: Text(
-                            '$nombre ${username.isNotEmpty ? '($username)' : ''} • $rol ${activo ? '' : '• inactivo'}',
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: guardando
-                          ? null
-                          : (valor) {
-                              setState(() {
-                                usuarioSeleccionadoId = valor;
-                                mensaje = null;
-                              });
-                            },
-                    ),
-                    const SizedBox(height: 16),
-                    if (usuarioSeleccionado != null)
-                      resumenUsuarioSeleccionado(usuarioSeleccionado.data()),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: montoController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Monto abonado',
-                        hintText: 'Ejemplo: 5',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.attach_money),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: observacionController,
-                      maxLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: 'Observación opcional',
-                        hintText: 'Ejemplo: pago en efectivo',
-                        border: OutlineInputBorder(),
-                        prefixIcon: Icon(Icons.note),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (mensaje != null)
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: mensaje!.contains('Error')
-                              ? Colors.orange.shade50
-                              : Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(mensaje!),
-                      ),
-                    const SizedBox(height: 16),
-                    SizedBox(
-                      height: 50,
-                      child: FilledButton.icon(
-                        onPressed: guardando || usuarioSeleccionado == null
-                            ? null
-                            : () => registrarAbono(
-                                usuarioId: usuarioSeleccionado!.id,
-                                usuarioData: usuarioSeleccionado.data(),
-                              ),
-                        icon: guardando
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.save),
-                        label: const Text('Registrar abono'),
-                      ),
-                    ),
                     const SizedBox(height: 24),
                     historialAbonos(),
                   ],
@@ -7105,31 +8599,21 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
       montoDisponible: montoDisponible,
     );
 
-    Color colorEstado = Colors.green.shade700;
+    Color colorEstado = AppEstilos.verdePrincipal(context);
+    IconData iconoEstado = Icons.savings;
 
     if (estadoTexto == 'Reclamado') {
       colorEstado = Colors.grey;
+      iconoEstado = Icons.lock;
     } else if (estadoTexto == 'Parcialmente repartido') {
-      colorEstado = Colors.orange.shade700;
+      colorEstado = Colors.orange;
+      iconoEstado = Icons.payments;
     }
 
     return Card(
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: colorEstado,
-          child: const Icon(Icons.attach_money, color: Colors.white),
-        ),
-        title: Text(fecha, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(
-          'Estado: $estadoTexto\n'
-          'Disponible: ${formatoDinero(montoDisponible)}\n'
-          'Entregado/Reclamado: ${formatoDinero(montoReclamado > 0 ? montoReclamado : 0)}\n'
-          'Total del día: ${formatoDinero(montoTotal)}\n'
-          'Participaciones: $totalParticipaciones\n'
-          'Participantes: ${participantesTexto(participantes)}',
-        ),
-        isThreeLine: true,
-        trailing: const Icon(Icons.chevron_right),
+      color: AppEstilos.tarjeta(context),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: () {
           Navigator.push(
             context,
@@ -7138,6 +8622,83 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
             ),
           );
         },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: colorEstado.withOpacity(0.16),
+                child: Icon(iconoEstado, color: colorEstado),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fecha,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colorEstado.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        estadoTexto,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: colorEstado,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Disponible: ${formatoDinero(montoDisponible)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.verdePrincipal(context),
+                      ),
+                    ),
+                    Text(
+                      'Entregado/Reclamado: ${formatoDinero(montoReclamado > 0 ? montoReclamado : 0)}',
+                      style: AppEstilos.textoNormal(context),
+                    ),
+                    Text(
+                      'Total del día: ${formatoDinero(montoTotal)}',
+                      style: AppEstilos.textoNormal(context),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Participaciones: $totalParticipaciones',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                    Text(
+                      'Participantes: ${participantesTexto(participantes)}',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: AppEstilos.textoSecundario(context),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -7145,7 +8706,7 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Fondo acumulado')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
@@ -7164,6 +8725,7 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
                 child: Text(
                   'Error al cargar fondo acumulado:\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
                 ),
               ),
             );
@@ -7185,35 +8747,59 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Card(
-                      color: Colors.green.shade50,
+                      color: AppEstilos.tarjetaSuave(context),
                       child: Padding(
                         padding: const EdgeInsets.all(18),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Resumen del fondo',
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 24,
+                                  backgroundColor: AppEstilos.verdePrincipal(
+                                    context,
+                                  ).withOpacity(0.16),
+                                  child: Icon(
+                                    Icons.savings,
+                                    color: AppEstilos.verdePrincipal(context),
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    'Resumen del fondo',
+                                    style: AppEstilos.tituloTarjeta(context),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'Disponible en el filtro',
+                              style: AppEstilos.textoSecundarioStyle(context),
+                            ),
+                            Text(
+                              formatoDinero(totalDisponible),
                               style: TextStyle(
-                                fontSize: 24,
+                                fontSize: 28,
                                 fontWeight: FontWeight.bold,
+                                color: AppEstilos.verdePrincipal(context),
                               ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 12),
                             Text(
-                              'Disponible en el filtro: ${formatoDinero(totalDisponible)}',
-                              style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.green,
-                              ),
-                            ),
-                            Text(
-                              'Total histórico en el filtro: ${formatoDinero(totalHistorico)}',
+                              'Total histórico: ${formatoDinero(totalHistorico)}',
+                              style: AppEstilos.textoNormal(context),
                             ),
                             Text(
                               'Total ya entregado/reclamado: ${formatoDinero(totalReclamado)}',
+                              style: AppEstilos.textoNormal(context),
                             ),
-                            Text('Días encontrados: ${fondosFiltrados.length}'),
+                            Text(
+                              'Días encontrados: ${fondosFiltrados.length}',
+                              style: AppEstilos.textoSecundarioStyle(context),
+                            ),
                           ],
                         ),
                       ),
@@ -7243,9 +8829,11 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
                     const SizedBox(height: 16),
                     Expanded(
                       child: fondosFiltrados.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text(
                                 'No hay fondos registrados para el filtro seleccionado.',
+                                style: AppEstilos.textoSecundarioStyle(context),
+                                textAlign: TextAlign.center,
                               ),
                             )
                           : ListView.separated(
@@ -7276,7 +8864,7 @@ class FondoDiaDetallePage extends StatelessWidget {
 
   const FondoDiaDetallePage({super.key, required this.fecha});
 
-  Widget tarjetaParticipacion(Map<String, dynamic> data) {
+  Widget tarjetaParticipacion(BuildContext context, Map<String, dynamic> data) {
     final nombre = data['usuarioNombre']?.toString() ?? 'Usuario';
     final email = data['usuarioEmail']?.toString() ?? '';
     final monto = (data['monto'] as num?)?.toDouble() ?? 0;
@@ -7287,32 +8875,60 @@ class FondoDiaDetallePage extends StatelessWidget {
     final p2Visitante = data['p2GolesVisitante'] ?? '-';
 
     return Card(
+      color: AppEstilos.tarjeta(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              nombre,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppEstilos.verdePrincipal(
+                    context,
+                  ).withOpacity(0.16),
+                  child: Icon(
+                    Icons.person,
+                    color: AppEstilos.verdePrincipal(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            if (email.isNotEmpty) Text(email),
-            const SizedBox(height: 8),
+            if (email.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(email, style: AppEstilos.textoSecundarioStyle(context)),
+            ],
+            const SizedBox(height: 12),
             Text(
               'Aporte del día: ${formatoDinero(monto)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: Colors.green,
+                color: AppEstilos.verdePrincipal(context),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             PartidoGuardadoConBanderas(
               data: data,
               prefijo: 'partido1',
               fontSize: 15,
             ),
             const SizedBox(height: 4),
-            Text('Pronóstico: $p1Local - $p1Visitante'),
+            Text(
+              'Pronóstico: $p1Local - $p1Visitante',
+              style: AppEstilos.textoNormal(context),
+            ),
             const SizedBox(height: 10),
             PartidoGuardadoConBanderas(
               data: data,
@@ -7320,20 +8936,26 @@ class FondoDiaDetallePage extends StatelessWidget {
               fontSize: 15,
             ),
             const SizedBox(height: 4),
-            Text('Pronóstico: $p2Local - $p2Visitante'),
+            Text(
+              'Pronóstico: $p2Local - $p2Visitante',
+              style: AppEstilos.textoNormal(context),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget tarjetaResumenFondo(Map<String, dynamic> data) {
+  Widget tarjetaResumenFondo(BuildContext context, Map<String, dynamic> data) {
     final montoTotal = (data['montoTotal'] as num?)?.toDouble() ?? 0;
     final montoDisponible = (data['montoDisponible'] as num?)?.toDouble() ?? 0;
     final montoReclamado = montoTotal - montoDisponible;
+
     final totalParticipaciones =
         (data['totalParticipaciones'] as num?)?.toInt() ?? 0;
     final estado = data['estado']?.toString() ?? 'disponible';
+    final participantes = data['participantesNombres'];
+
     String estadoVisual = 'Disponible';
 
     if (montoTotal <= 0) {
@@ -7343,7 +8965,6 @@ class FondoDiaDetallePage extends StatelessWidget {
     } else if (montoDisponible < montoTotal) {
       estadoVisual = 'Parcialmente repartido';
     }
-    final participantes = data['participantesNombres'];
 
     String participantesTexto = 'Sin participantes';
 
@@ -7351,65 +8972,134 @@ class FondoDiaDetallePage extends StatelessWidget {
       participantesTexto = participantes.join(', ');
     }
 
+    Color colorEstado = AppEstilos.verdePrincipal(context);
+
+    if (estadoVisual == 'Reclamado') {
+      colorEstado = Colors.grey;
+    } else if (estadoVisual == 'Parcialmente repartido') {
+      colorEstado = Colors.orange;
+    }
+
     return Card(
-      color: Colors.green.shade50,
+      color: AppEstilos.tarjetaSuave(context),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: colorEstado.withOpacity(0.16),
+                  child: Icon(Icons.savings, color: colorEstado),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Fondo del día $fecha',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colorEstado.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                estadoVisual,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: colorEstado,
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(
-              'Fondo del día $fecha',
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              'Monto disponible',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            Text(
+              formatoDinero(montoDisponible),
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.verdePrincipal(context),
+              ),
             ),
             const SizedBox(height: 12),
             Text(
-              'Monto disponible: ${formatoDinero(montoDisponible)}',
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Colors.green,
-              ),
+              'Monto entregado/reclamado: ${formatoDinero(montoReclamado > 0 ? montoReclamado : 0)}',
+              style: AppEstilos.textoNormal(context),
             ),
             Text(
-              'Monto entregado/reclamado: ${formatoDinero(montoReclamado > 0 ? montoReclamado : 0)}',
+              'Monto total del día: ${formatoDinero(montoTotal)}',
+              style: AppEstilos.textoNormal(context),
             ),
-            Text('Monto total del día: ${formatoDinero(montoTotal)}'),
-            Text('Participaciones: $totalParticipaciones'),
-            Text('Estado: $estadoVisual'),
-            Text('Estado interno: $estado'),
-            const SizedBox(height: 8),
-            Text('Participantes: $participantesTexto'),
+            Text(
+              'Participaciones: $totalParticipaciones',
+              style: AppEstilos.textoNormal(context),
+            ),
+            Text(
+              'Estado interno: $estado',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Participantes: $participantesTexto',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget tarjetaRepartosDelDia(Map<String, dynamic> fondo) {
+  Widget tarjetaRepartosDelDia(
+    BuildContext context,
+    Map<String, dynamic> fondo,
+  ) {
     final repartos = fondo['repartos'];
 
     if (repartos is! List || repartos.isEmpty) {
-      return const Card(
+      return Card(
+        color: AppEstilos.tarjeta(context),
         child: Padding(
-          padding: EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
           child: Text(
             'Todavía no se ha entregado premio usando el fondo de este día.',
+            style: AppEstilos.textoSecundarioStyle(context),
           ),
         ),
       );
     }
 
     return Card(
-      color: Colors.orange.shade50,
+      color: AppEstilos.tarjetaAdvertencia(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Premios entregados desde este fondo',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                const Icon(Icons.payments, color: Colors.orange),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Premios entregados desde este fondo',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             ...repartos.map((reparto) {
@@ -7422,11 +9112,18 @@ class FondoDiaDetallePage extends StatelessWidget {
               final fechaGanadora = reparto['fechaGanadora']?.toString() ?? '';
               final monto = (reparto['montoAsignado'] as num?)?.toDouble() ?? 0;
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 8),
+              return Container(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppEstilos.tarjeta(context),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.orange.withOpacity(0.25)),
+                ),
                 child: Text(
                   '$ganadorNombre recibió ${formatoDinero(monto)}'
                   '${fechaGanadora.isNotEmpty ? ' por ganar el $fechaGanadora' : ''}',
+                  style: AppEstilos.textoNormal(context),
                 ),
               );
             }),
@@ -7462,7 +9159,7 @@ class FondoDiaDetallePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: Text('Detalle fondo $fecha')),
       body: FutureBuilder<Map<String, dynamic>>(
         future: cargarDetalle(),
@@ -7500,26 +9197,31 @@ class FondoDiaDetallePage extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  tarjetaResumenFondo(fondo),
+                  tarjetaResumenFondo(context, fondo),
                   const SizedBox(height: 16),
-                  tarjetaRepartosDelDia(fondo),
+                  tarjetaRepartosDelDia(context, fondo),
                   const SizedBox(height: 18),
-                  const Text(
+                  Text(
                     'Participantes y pronósticos',
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                    style: AppEstilos.tituloTarjeta(context),
                   ),
                   const SizedBox(height: 12),
                   if (participaciones.isEmpty)
-                    const Card(
+                    Card(
+                      color: AppEstilos.tarjeta(context),
                       child: Padding(
-                        padding: EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(16),
                         child: Text(
                           'No hay participantes registrados para este día.',
+                          style: AppEstilos.textoSecundarioStyle(context),
                         ),
                       ),
                     )
                   else
-                    ...participaciones.map(tarjetaParticipacion),
+                    ...participaciones.map(
+                      (participacion) =>
+                          tarjetaParticipacion(context, participacion),
+                    ),
                 ],
               ),
             ),
