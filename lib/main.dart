@@ -2,10 +2,34 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'firebase_options.dart';
 
 const String dominioInternoAuth = 'mundial.local';
+
+final ValueNotifier<ThemeMode> temaApp = ValueNotifier(ThemeMode.light);
+
+Future<void> cargarTemaGuardado() async {
+  final prefs = await SharedPreferences.getInstance();
+  final temaGuardado = prefs.getString('temaApp') ?? 'light';
+
+  if (temaGuardado == 'dark') {
+    temaApp.value = ThemeMode.dark;
+  } else {
+    temaApp.value = ThemeMode.light;
+  }
+}
+
+Future<void> cambiarTemaApp(ThemeMode nuevoTema) async {
+  temaApp.value = nuevoTema;
+
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString(
+    'temaApp',
+    nuevoTema == ThemeMode.dark ? 'dark' : 'light',
+  );
+}
 
 String limpiarUsername(String valor) {
   return valor
@@ -161,6 +185,85 @@ class SelectorFechaNavegable extends StatelessWidget {
   }
 }
 
+class AppEstilos {
+  static bool esOscuro(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark;
+  }
+
+  static Color fondo(BuildContext context) {
+    return esOscuro(context)
+        ? const Color(0xFF0B0F0C)
+        : const Color(0xFFF5F7FA);
+  }
+
+  static Color tarjeta(BuildContext context) {
+    return esOscuro(context) ? const Color(0xFF171C18) : Colors.white;
+  }
+
+  static Color tarjetaSuave(BuildContext context) {
+    return esOscuro(context) ? const Color(0xFF1D2A1F) : Colors.green.shade50;
+  }
+
+  static Color tarjetaAdvertencia(BuildContext context) {
+    return esOscuro(context) ? const Color(0xFF2A2315) : Colors.orange.shade50;
+  }
+
+  static Color textoPrincipal(BuildContext context) {
+    return esOscuro(context) ? Colors.white : Colors.black87;
+  }
+
+  static Color textoSecundario(BuildContext context) {
+    return esOscuro(context) ? Colors.white70 : Colors.black54;
+  }
+
+  static Color borde(BuildContext context) {
+    return esOscuro(context) ? Colors.white24 : Colors.black12;
+  }
+
+  static Color verdePrincipal(BuildContext context) {
+    return esOscuro(context) ? const Color(0xFF55C667) : Colors.green.shade700;
+  }
+
+  static BoxDecoration cajaMensaje(
+    BuildContext context, {
+    required bool exito,
+  }) {
+    return BoxDecoration(
+      color: exito ? tarjetaSuave(context) : tarjetaAdvertencia(context),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(
+        color: exito
+            ? verdePrincipal(context).withOpacity(0.35)
+            : Colors.orange.withOpacity(0.35),
+      ),
+    );
+  }
+
+  static TextStyle tituloPantalla(BuildContext context) {
+    return TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.bold,
+      color: textoPrincipal(context),
+    );
+  }
+
+  static TextStyle tituloTarjeta(BuildContext context) {
+    return TextStyle(
+      fontSize: 20,
+      fontWeight: FontWeight.bold,
+      color: textoPrincipal(context),
+    );
+  }
+
+  static TextStyle textoNormal(BuildContext context) {
+    return TextStyle(color: textoPrincipal(context));
+  }
+
+  static TextStyle textoSecundarioStyle(BuildContext context) {
+    return TextStyle(color: textoSecundario(context));
+  }
+}
+
 Future<String> obtenerEmailAuthParaLogin(String valor) async {
   final texto = valor.trim().toLowerCase();
 
@@ -191,6 +294,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await cargarTemaGuardado();
 
   runApp(const MundialPronosticosApp());
 }
@@ -198,13 +302,119 @@ void main() async {
 class MundialPronosticosApp extends StatelessWidget {
   const MundialPronosticosApp({super.key});
 
+  ThemeData temaClaro() {
+    return ThemeData(
+      colorSchemeSeed: Colors.green,
+      brightness: Brightness.light,
+      useMaterial3: true,
+      scaffoldBackgroundColor: const Color(0xFFF5F7FA),
+      cardTheme: CardThemeData(
+        elevation: 1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    );
+  }
+
+  ThemeData temaOscuro() {
+    const fondoOscuro = Color(0xFF0B0F0C);
+    const tarjetaOscura = Color(0xFF171C18);
+    const verdePrincipal = Color(0xFF3FA34D);
+
+    return ThemeData(
+      colorSchemeSeed: verdePrincipal,
+      brightness: Brightness.dark,
+      useMaterial3: true,
+      scaffoldBackgroundColor: fondoOscuro,
+      cardColor: tarjetaOscura,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: fondoOscuro,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: false,
+      ),
+      cardTheme: CardThemeData(
+        color: tarjetaOscura,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: tarjetaOscura,
+        indicatorColor: Colors.white.withOpacity(0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            );
+          }
+
+          return const TextStyle(color: Colors.white70);
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const IconThemeData(color: Colors.white);
+          }
+
+          return const IconThemeData(color: Colors.white70);
+        }),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: verdePrincipal,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+        ),
+      ),
+      textTheme: const TextTheme(
+        bodyLarge: TextStyle(color: Colors.white),
+        bodyMedium: TextStyle(color: Colors.white),
+        bodySmall: TextStyle(color: Colors.white70),
+        titleLarge: TextStyle(color: Colors.white),
+        titleMedium: TextStyle(color: Colors.white),
+        titleSmall: TextStyle(color: Colors.white),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFF101511),
+        labelStyle: const TextStyle(color: Colors.white70),
+        hintStyle: const TextStyle(color: Colors.white38),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Colors.white24),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Colors.white10),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFF55C667), width: 1.5),
+        ),
+      ),
+      dividerTheme: const DividerThemeData(color: Colors.white12),
+      listTileTheme: const ListTileThemeData(
+        textColor: Colors.white,
+        iconColor: Colors.white70,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Mundial Pronósticos 2026',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorSchemeSeed: Colors.green, useMaterial3: true),
-      home: const AuthWrapper(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: temaApp,
+      builder: (context, modoTema, _) {
+        return MaterialApp(
+          title: 'Mundial Pronósticos 2026',
+          debugShowCheckedModeBanner: false,
+          themeMode: modoTema,
+          theme: temaClaro(),
+          darkTheme: temaOscuro(),
+          home: const AuthWrapper(),
+        );
+      },
     );
   }
 }
@@ -1146,6 +1356,34 @@ class MasPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          tituloSeccion('Apariencia'),
+          Card(
+            child: ValueListenableBuilder<ThemeMode>(
+              valueListenable: temaApp,
+              builder: (context, modoTema, _) {
+                final modoOscuro = modoTema == ThemeMode.dark;
+
+                return SwitchListTile(
+                  secondary: Icon(
+                    modoOscuro ? Icons.dark_mode : Icons.light_mode,
+                  ),
+                  title: const Text(
+                    'Modo oscuro',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Text(
+                    modoOscuro
+                        ? 'Estilo oscuro activado'
+                        : 'Usando la versión clara actual',
+                  ),
+                  value: modoOscuro,
+                  onChanged: (activo) {
+                    cambiarTemaApp(activo ? ThemeMode.dark : ThemeMode.light);
+                  },
+                );
+              },
+            ),
+          ),
           tituloSeccion('General'),
           Card(
             child: Column(
@@ -2442,6 +2680,7 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     final visitante = partido['equipoVisitante']?.toString() ?? 'Visitante';
 
     return Card(
+      color: AppEstilos.tarjeta(context),
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(
@@ -2457,11 +2696,17 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
             const SizedBox(height: 8),
             PartidoConBanderas(partido: partido, fontSize: 20),
             const SizedBox(height: 6),
-            Text(detallePartido(partido)),
+            Text(
+              detallePartido(partido),
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'Tu marcador',
-              style: TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
             ),
             const SizedBox(height: 12),
             Row(
@@ -2510,15 +2755,43 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
         );
 
         return Card(
-          color: Colors.green.shade50,
+          color: AppEstilos.tarjetaSuave(context),
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(
-              'Pronóstico registrado:\n\n'
-              '${data['partido1Nombre']}: ${data['p1GolesLocal']} - ${data['p1GolesVisitante']}\n'
-              '${data['partido2Nombre']}: ${data['p2GolesLocal']} - ${data['p2GolesVisitante']}\n\n'
-              'Para modificarlo, presiona Editar.',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Pronóstico registrado',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  '${data['partido1Nombre']}: ${data['p1GolesLocal']} - ${data['p1GolesVisitante']}',
+                  style: AppEstilos.textoNormal(context),
+                ),
+                Text(
+                  '${data['partido2Nombre']}: ${data['p2GolesLocal']} - ${data['p2GolesVisitante']}',
+                  style: AppEstilos.textoNormal(context),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Para modificarlo, presiona Editar.',
+                  style: AppEstilos.textoSecundarioStyle(context),
+                ),
+              ],
             ),
           ),
         );
@@ -2526,10 +2799,48 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     );
   }
 
+  Widget selectorFechaPronostico() {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Fecha de pronóstico',
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 14),
+            SelectorFechaNavegable(
+              controller: fechaController,
+              label: 'Fecha',
+              onFechaCambiada: (_) {
+                setState(() {
+                  mensaje = null;
+                  pronosticoCargadoId = null;
+                  existePronosticoActual = false;
+                  formularioPronosticoBloqueado = false;
+
+                  p1LocalController.clear();
+                  p1VisitanteController.clear();
+                  p2LocalController.clear();
+                  p2VisitanteController.clear();
+
+                  datosDiaFuture = cargarDatosDelDia();
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Partidos del día')),
       body: FutureBuilder<DatosDiaPronostico?>(
         future: datosDiaFuture,
@@ -2554,11 +2865,42 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
 
           if (datos == null) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'No hay partidos seleccionados para la fecha ${fechaController.text.trim()}.',
-                  textAlign: TextAlign.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    selectorFechaPronostico(),
+                    const SizedBox(height: 24),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.event_busy,
+                              size: 54,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No hay partidos seleccionados para la fecha ${fechaController.text.trim()}.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Puedes cambiar de día con las flechas o seleccionar otra fecha desde el calendario.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -2572,42 +2914,26 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Fecha de pronóstico',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SelectorFechaNavegable(
-                              controller: fechaController,
-                              label: 'Fecha',
-                              onFechaCambiada: (_) {
-                                setState(() {
-                                  mensaje = null;
-                                  pronosticoCargadoId = null;
-                                  existePronosticoActual = false;
-                                  formularioPronosticoBloqueado = false;
-
-                                  p1LocalController.clear();
-                                  p1VisitanteController.clear();
-                                  p2LocalController.clear();
-                                  p2VisitanteController.clear();
-
-                                  datosDiaFuture = cargarDatosDelDia();
-                                });
-                              },
-                            ),
-                            const SizedBox(height: 12),
-                            Text('Estado: ${datos.estado}'),
-                          ],
+                    selectorFechaPronostico(),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: datos.estado == 'abierto'
+                            ? AppEstilos.tarjetaSuave(context)
+                            : AppEstilos.tarjetaAdvertencia(context),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        'Estado: ${datos.estado}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: datos.estado == 'abierto'
+                              ? AppEstilos.verdePrincipal(context)
+                              : Colors.orange,
                         ),
                       ),
                     ),
@@ -2632,14 +2958,15 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                     const SizedBox(height: 16),
                     if (mensaje != null)
                       Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: mensaje!.contains('correctamente')
-                              ? Colors.green.shade50
-                              : Colors.orange.shade50,
-                          borderRadius: BorderRadius.circular(8),
+                        padding: const EdgeInsets.all(14),
+                        decoration: AppEstilos.cajaMensaje(
+                          context,
+                          exito: mensaje!.contains('correctamente'),
                         ),
-                        child: Text(mensaje!),
+                        child: Text(
+                          mensaje!,
+                          style: AppEstilos.textoNormal(context),
+                        ),
                       ),
                     const SizedBox(height: 16),
                     Row(
@@ -4079,6 +4406,43 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
     );
   }
 
+  Widget selectorFechaResultado() {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Fecha de resultados',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            SelectorFechaNavegable(
+              controller: fechaController,
+              label: 'Fecha',
+              onFechaCambiada: (_) {
+                setState(() {
+                  mensaje = null;
+                  resultadoCargadoFecha = null;
+                  existeResultadoActual = false;
+                  formularioResultadoBloqueado = false;
+
+                  p1LocalRealController.clear();
+                  p1VisitanteRealController.clear();
+                  p2LocalRealController.clear();
+                  p2VisitanteRealController.clear();
+
+                  datosDiaFuture = cargarDatosDelDia();
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -4107,11 +4471,42 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
 
           if (datos == null) {
             return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'No hay partidos seleccionados para la fecha ${fechaController.text.trim()}.',
-                  textAlign: TextAlign.center,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView(
+                  padding: const EdgeInsets.all(24),
+                  children: [
+                    selectorFechaResultado(),
+                    const SizedBox(height: 24),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.event_busy,
+                              size: 54,
+                              color: Colors.grey.shade600,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'No hay partidos seleccionados para la fecha ${fechaController.text.trim()}.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Cambia de día con las flechas o selecciona otra fecha desde el calendario.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );
