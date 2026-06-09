@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -88,6 +90,149 @@ DateTime? parsearFecha(String texto) {
   }
 }
 
+DateTime soloFecha(DateTime fecha) {
+  return DateTime(fecha.year, fecha.month, fecha.day);
+}
+
+DateTime fechaDefaultMundial() {
+  final hoy = soloFecha(DateTime.now());
+  final inicio = soloFecha(fechaInicialMundial);
+  final fin = soloFecha(fechaMaximaMundial);
+
+  if (hoy.isBefore(inicio)) {
+    return inicio;
+  }
+
+  if (hoy.isAfter(fin)) {
+    return fin;
+  }
+
+  return hoy;
+}
+
+String fechaDefaultMundialTexto() {
+  return formatearFecha(fechaDefaultMundial());
+}
+
+DateTime ahoraEcuador() {
+  final ecuador = DateTime.now().toUtc().subtract(const Duration(hours: 5));
+
+  return DateTime(
+    ecuador.year,
+    ecuador.month,
+    ecuador.day,
+    ecuador.hour,
+    ecuador.minute,
+    ecuador.second,
+  );
+}
+
+DateTime? fechaHoraEcuadorDesdeTexto({
+  required String fecha,
+  required String hora,
+}) {
+  try {
+    final partesFecha = fecha.trim().split('-');
+    final partesHora = hora.trim().split(':');
+
+    if (partesFecha.length != 3 || partesHora.length < 2) {
+      return null;
+    }
+
+    final year = int.parse(partesFecha[0]);
+    final month = int.parse(partesFecha[1]);
+    final day = int.parse(partesFecha[2]);
+
+    final hour = int.parse(partesHora[0]);
+    final minute = int.parse(partesHora[1]);
+
+    return DateTime(year, month, day, hour, minute);
+  } catch (_) {
+    return null;
+  }
+}
+
+DateTime? fechaHoraPartidoEcuador(Map<String, dynamic> partido) {
+  final fecha = partido['fecha']?.toString() ?? '';
+  final hora = partido['hora']?.toString() ?? '';
+
+  if (fecha.isEmpty || hora.isEmpty) {
+    return null;
+  }
+
+  return fechaHoraEcuadorDesdeTexto(fecha: fecha, hora: hora);
+}
+
+DateTime? inicioPrimerPartidoDiaEcuador(DatosDiaPronostico datos) {
+  final inicio1 = fechaHoraPartidoEcuador(datos.partido1);
+  final inicio2 = fechaHoraPartidoEcuador(datos.partido2);
+
+  final inicios = <DateTime>[
+    if (inicio1 != null) inicio1,
+    if (inicio2 != null) inicio2,
+  ];
+
+  if (inicios.isEmpty) {
+    return null;
+  }
+
+  inicios.sort();
+
+  return inicios.first;
+}
+
+DateTime? cierrePronosticoDiaEcuador(DatosDiaPronostico datos) {
+  final inicioPrimerPartido = inicioPrimerPartidoDiaEcuador(datos);
+
+  if (inicioPrimerPartido == null) {
+    return null;
+  }
+
+  return inicioPrimerPartido.subtract(const Duration(hours: 1));
+}
+
+Duration? tiempoRestantePronostico(DatosDiaPronostico datos) {
+  final cierre = cierrePronosticoDiaEcuador(datos);
+
+  if (cierre == null) {
+    return null;
+  }
+
+  return cierre.difference(ahoraEcuador());
+}
+
+bool pronosticoAbiertoPorTiempo(DatosDiaPronostico datos) {
+  final restante = tiempoRestantePronostico(datos);
+
+  if (restante == null) {
+    return true;
+  }
+
+  return restante > Duration.zero;
+}
+
+String formatoContador(Duration duracion) {
+  final d = duracion.isNegative ? Duration.zero : duracion;
+
+  final dias = d.inDays;
+  final horas = d.inHours.remainder(24);
+  final minutos = d.inMinutes.remainder(60);
+  final segundos = d.inSeconds.remainder(60);
+
+  return '${dias.toString().padLeft(2, '0')}:'
+      '${horas.toString().padLeft(2, '0')}:'
+      '${minutos.toString().padLeft(2, '0')}:'
+      '${segundos.toString().padLeft(2, '0')}';
+}
+
+String formatoFechaHoraEcuador(DateTime fecha) {
+  final fechaTexto = formatearFecha(fecha);
+  final horaTexto =
+      '${fecha.hour.toString().padLeft(2, '0')}:${fecha.minute.toString().padLeft(2, '0')}';
+
+  return '$fechaTexto $horaTexto';
+}
+
 class SelectorFechaNavegable extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -111,7 +256,20 @@ class SelectorFechaNavegable extends StatelessWidget {
   }
 
   void aplicarFecha(DateTime fecha) {
-    final texto = formatearFecha(fecha);
+    final primera = primeraFecha ?? fechaMinimaMundial;
+    final ultima = ultimaFecha ?? fechaMaximaMundial;
+
+    DateTime fechaAjustada = soloFecha(fecha);
+
+    if (fechaAjustada.isBefore(soloFecha(primera))) {
+      fechaAjustada = soloFecha(primera);
+    }
+
+    if (fechaAjustada.isAfter(soloFecha(ultima))) {
+      fechaAjustada = soloFecha(ultima);
+    }
+
+    final texto = formatearFecha(fechaAjustada);
     controller.text = texto;
     onFechaCambiada(texto);
   }
@@ -2110,11 +2268,25 @@ class SeleccionarPartidosPage extends StatefulWidget {
 }
 
 class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
-  final fechaController = TextEditingController(text: '2026-06-11');
+  final fechaController = TextEditingController(
+    text: fechaDefaultMundialTexto(),
+  );
   final Set<String> partidosSeleccionados = {};
 
   bool guardando = false;
   String? mensaje;
+
+  bool cargandoEstadoDia = false;
+  bool diaConResultadoRegistrado = false;
+
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      cargarEstadoSeleccionDia();
+    });
+  }
 
   @override
   void dispose() {
@@ -2122,7 +2294,81 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
     super.dispose();
   }
 
+  Future<void> cargarEstadoSeleccionDia() async {
+    final fecha = fechaController.text.trim();
+
+    if (fecha.isEmpty) {
+      return;
+    }
+
+    setState(() {
+      cargandoEstadoDia = true;
+      mensaje = null;
+    });
+
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      final diaDoc = await firestore
+          .collection('dias_pronostico')
+          .doc(fecha)
+          .get();
+
+      final resultadoDoc = await firestore
+          .collection('resultados')
+          .doc(fecha)
+          .get();
+
+      final seleccionGuardada = <String>{};
+
+      if (diaDoc.exists) {
+        final data = diaDoc.data() ?? {};
+
+        final partido1Id = data['partido1Id']?.toString() ?? '';
+        final partido2Id = data['partido2Id']?.toString() ?? '';
+
+        if (partido1Id.isNotEmpty) {
+          seleccionGuardada.add(partido1Id);
+        }
+
+        if (partido2Id.isNotEmpty) {
+          seleccionGuardada.add(partido2Id);
+        }
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        partidosSeleccionados
+          ..clear()
+          ..addAll(seleccionGuardada);
+
+        diaConResultadoRegistrado = resultadoDoc.exists;
+        cargandoEstadoDia = false;
+
+        // No mostramos mensaje inferior aquí porque ya existe
+        // la advertencia visual dentro de la tarjeta de fecha.
+        mensaje = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        cargandoEstadoDia = false;
+        mensaje = 'Error al cargar el estado del día: $e';
+      });
+    }
+  }
+
   void cambiarSeleccion(String partidoId) {
+    if (diaConResultadoRegistrado) {
+      setState(() {
+        mensaje =
+            'No puedes modificar los partidos de un día que ya tiene resultados reales registrados.';
+      });
+      return;
+    }
+
     setState(() {
       mensaje = null;
 
@@ -2142,6 +2388,14 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
   Future<void> guardarPartidosDelDia(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> partidos,
   ) async {
+    if (diaConResultadoRegistrado) {
+      setState(() {
+        mensaje =
+            'No puedes guardar cambios porque este día ya tiene resultados reales registrados.';
+      });
+      return;
+    }
+
     if (partidosSeleccionados.length != 2) {
       setState(() {
         mensaje = 'Debes seleccionar exactamente 2 partidos.';
@@ -2177,6 +2431,24 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
     try {
       final partido1 = seleccionados[0];
       final partido2 = seleccionados[1];
+
+      final resultadoDoc = await FirebaseFirestore.instance
+          .collection('resultados')
+          .doc(fecha)
+          .get();
+
+      if (resultadoDoc.exists) {
+        if (!mounted) return;
+
+        setState(() {
+          guardando = false;
+          diaConResultadoRegistrado = true;
+          mensaje =
+              'No puedes guardar cambios porque este día ya tiene resultados reales registrados.';
+        });
+
+        return;
+      }
 
       await FirebaseFirestore.instance.collection('dias_pronostico').doc(fecha).set({
         'fecha': fecha,
@@ -2251,8 +2523,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
               onFechaCambiada: (_) {
                 setState(() {
                   partidosSeleccionados.clear();
+                  diaConResultadoRegistrado = false;
                   mensaje = null;
                 });
+
+                cargarEstadoSeleccionDia();
               },
             ),
             const SizedBox(height: 14),
@@ -2274,6 +2549,30 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
                 ),
               ),
             ),
+            if (diaConResultadoRegistrado) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppEstilos.tarjetaAdvertencia(context),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.orange.withOpacity(0.35)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.lock, color: Colors.orange),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Este día ya tiene resultados reales registrados. La selección de partidos está bloqueada.',
+                        style: AppEstilos.textoNormal(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -2338,8 +2637,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
         data['fecha']?.toString() ?? fechaController.text.trim();
 
     final seleccionado = partidosSeleccionados.contains(doc.id);
+    final bloqueado = diaConResultadoRegistrado;
 
-    final colorEstado = seleccionado
+    final colorEstado = bloqueado
+        ? Colors.orange
+        : seleccionado
         ? AppEstilos.verdePrincipal(context)
         : AppEstilos.textoSecundario(context);
 
@@ -2349,9 +2651,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
           : AppEstilos.tarjeta(context),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () {
-          cambiarSeleccion(doc.id);
-        },
+        onTap: bloqueado
+            ? null
+            : () {
+                cambiarSeleccion(doc.id);
+              },
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
@@ -2361,7 +2665,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
                 radius: 24,
                 backgroundColor: colorEstado.withOpacity(0.16),
                 child: Icon(
-                  seleccionado ? Icons.check : Icons.sports_soccer,
+                  bloqueado && seleccionado
+                      ? Icons.lock
+                      : seleccionado
+                      ? Icons.check
+                      : Icons.sports_soccer,
                   color: colorEstado,
                 ),
               ),
@@ -2387,9 +2695,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
               ),
               Checkbox(
                 value: seleccionado,
-                onChanged: (_) {
-                  cambiarSeleccion(doc.id);
-                },
+                onChanged: bloqueado
+                    ? null
+                    : (_) {
+                        cambiarSeleccion(doc.id);
+                      },
               ),
             ],
           ),
@@ -2457,7 +2767,10 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
                     SizedBox(
                       height: 50,
                       child: FilledButton.icon(
-                        onPressed: guardando
+                        onPressed:
+                            guardando ||
+                                diaConResultadoRegistrado ||
+                                cargandoEstadoDia
                             ? null
                             : () => guardarPartidosDelDia(partidosDelDia),
                         icon: guardando
@@ -2518,7 +2831,10 @@ class PronosticoDelDiaPage extends StatefulWidget {
 }
 
 class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
-  final fechaController = TextEditingController(text: '2026-06-11');
+  Timer? temporizadorContador;
+  final fechaController = TextEditingController(
+    text: fechaDefaultMundialTexto(),
+  );
 
   final p1LocalController = TextEditingController();
   final p1VisitanteController = TextEditingController();
@@ -2536,16 +2852,26 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
   @override
   void initState() {
     super.initState();
+
     datosDiaFuture = cargarDatosDelDia();
+
+    temporizadorContador = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() {});
+      }
+    });
   }
 
   @override
   void dispose() {
+    temporizadorContador?.cancel();
+
     fechaController.dispose();
     p1LocalController.dispose();
     p1VisitanteController.dispose();
     p2LocalController.dispose();
     p2VisitanteController.dispose();
+
     super.dispose();
   }
 
@@ -2668,7 +2994,22 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     });
   }
 
-  void activarEdicionPronostico() {
+  void activarEdicionPronostico(DatosDiaPronostico datos) {
+    if (datos.estado != 'abierto') {
+      setState(() {
+        mensaje = 'Los pronósticos para este día ya no están abiertos.';
+      });
+      return;
+    }
+
+    if (!pronosticoAbiertoPorTiempo(datos)) {
+      setState(() {
+        mensaje =
+            'El tiempo para modificar este pronóstico ya terminó. Se cerró 1 hora antes del primer partido del día.';
+      });
+      return;
+    }
+
     setState(() {
       formularioPronosticoBloqueado = false;
       mensaje =
@@ -2702,6 +3043,14 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     if (datos.estado != 'abierto') {
       setState(() {
         mensaje = 'Los pronósticos para este día ya no están abiertos.';
+      });
+      return;
+    }
+
+    if (!pronosticoAbiertoPorTiempo(datos)) {
+      setState(() {
+        mensaje =
+            'El tiempo para registrar o modificar este pronóstico ya terminó. Se cerró 1 hora antes del primer partido del día.';
       });
       return;
     }
@@ -3005,7 +3354,7 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     );
   }
 
-  Widget resumenPronosticoExistente() {
+  Widget resumenPronosticoExistente({required bool puedeEditarPorTiempo}) {
     final fecha = fechaController.text.trim();
     final pronosticoId = '${fecha}_${widget.uid}';
 
@@ -3061,7 +3410,9 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Para modificarlo, presiona Editar.',
+                  puedeEditarPorTiempo
+                      ? 'Para modificarlo, presiona Editar.'
+                      : 'El tiempo para modificar este pronóstico ya terminó.',
                   style: AppEstilos.textoSecundarioStyle(context),
                 ),
               ],
@@ -3103,6 +3454,126 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                   datosDiaFuture = cargarDatosDelDia();
                 });
               },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaCierrePronostico(DatosDiaPronostico datos) {
+    final cierre = cierrePronosticoDiaEcuador(datos);
+    final restante = tiempoRestantePronostico(datos);
+
+    if (cierre == null || restante == null) {
+      return Card(
+        color: AppEstilos.tarjetaAdvertencia(context),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.warning,
+                color: Colors.orange,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'No se pudo calcular la hora de cierre.',
+                  style: AppEstilos.textoNormal(context),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final cerradoPorEstado = datos.estado != 'abierto';
+    final cerradoPorTiempo = restante <= Duration.zero;
+    final puedePronosticar = !cerradoPorEstado && !cerradoPorTiempo;
+
+    final color = puedePronosticar
+        ? AppEstilos.verdePrincipal(context)
+        : Colors.orange;
+
+    final titulo = puedePronosticar
+        ? 'Cierre de pronóstico'
+        : cerradoPorEstado
+            ? 'Día cerrado'
+            : 'Pronósticos cerrados';
+
+    final textoChip = puedePronosticar ? formatoContador(restante) : 'Cerrado';
+
+    final subtitulo = puedePronosticar
+        ? 'Hasta ${formatoFechaHoraEcuador(cierre)} hora Ecuador'
+        : 'Ya no se puede registrar ni editar este pronóstico.';
+
+    return Card(
+      color: puedePronosticar
+          ? AppEstilos.tarjetaSuave(context)
+          : AppEstilos.tarjetaAdvertencia(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: color.withOpacity(0.16),
+              child: Icon(
+                puedePronosticar ? Icons.timer : Icons.lock_clock,
+                color: color,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    titulo,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitulo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppEstilos.textoSecundario(context),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: color.withOpacity(0.25),
+                ),
+              ),
+              child: Text(
+                textoChip,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: color,
+                  letterSpacing: puedePronosticar ? 0.6 : 0,
+                ),
+              ),
             ),
           ],
         ),
@@ -3179,6 +3650,9 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
             );
           }
 
+          final puedePronosticar =
+              datos.estado == 'abierto' && pronosticoAbiertoPorTiempo(datos);
+
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
@@ -3188,6 +3662,8 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     selectorFechaPronostico(),
+                    const SizedBox(height: 16),
+                    tarjetaCierrePronostico(datos),
                     const SizedBox(height: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -3211,14 +3687,17 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    resumenPronosticoExistente(),
+                    resumenPronosticoExistente(
+                      puedeEditarPorTiempo: puedePronosticar,
+                    ),
                     const SizedBox(height: 16),
                     tarjetaPartido(
                       titulo: 'Partido 1',
                       partido: datos.partido1,
                       localController: p1LocalController,
                       visitanteController: p1VisitanteController,
-                      habilitado: !formularioPronosticoBloqueado,
+                      habilitado:
+                          !formularioPronosticoBloqueado && puedePronosticar,
                     ),
                     const SizedBox(height: 16),
                     tarjetaPartido(
@@ -3226,7 +3705,8 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                       partido: datos.partido2,
                       localController: p2LocalController,
                       visitanteController: p2VisitanteController,
-                      habilitado: !formularioPronosticoBloqueado,
+                      habilitado:
+                          !formularioPronosticoBloqueado && puedePronosticar,
                     ),
                     const SizedBox(height: 16),
                     if (mensaje != null)
@@ -3249,7 +3729,9 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                             height: 48,
                             child: FilledButton.icon(
                               onPressed:
-                                  guardando || formularioPronosticoBloqueado
+                                  guardando ||
+                                      formularioPronosticoBloqueado ||
+                                      !puedePronosticar
                                   ? null
                                   : () => guardarPronostico(datos),
                               icon: guardando
@@ -3273,9 +3755,10 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
                               onPressed:
                                   guardando ||
                                       !existePronosticoActual ||
-                                      !formularioPronosticoBloqueado
+                                      !formularioPronosticoBloqueado ||
+                                      !puedePronosticar
                                   ? null
-                                  : activarEdicionPronostico,
+                                  : () => activarEdicionPronostico(datos),
                               icon: const Icon(Icons.edit),
                               label: const Text('Editar'),
                             ),
@@ -3294,10 +3777,18 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
   }
 }
 
-class TablaPosicionesPage extends StatelessWidget {
+class TablaPosicionesPage extends StatefulWidget {
   const TablaPosicionesPage({super.key});
 
-  int obtenerPuntos(Map<String, dynamic> data) {
+  @override
+  State<TablaPosicionesPage> createState() => _TablaPosicionesPageState();
+}
+
+class _TablaPosicionesPageState extends State<TablaPosicionesPage> {
+  final Set<String> fechasSeleccionadas = <String>{};
+  String? usuarioFiltroId;
+
+  int obtenerPuntosActuales(Map<String, dynamic> data) {
     return (data['puntosActuales'] as num?)?.toInt() ?? 0;
   }
 
@@ -3318,6 +3809,13 @@ class TablaPosicionesPage extends StatelessWidget {
       default:
         return rol;
     }
+  }
+
+  bool esUsuarioRanking(Map<String, dynamic> data) {
+    final activo = data['activo'] == true;
+    final rol = obtenerRol(data);
+
+    return activo && (rol == 'jugador' || rol == 'administrador');
   }
 
   String medallaRanking(int posicion) {
@@ -3346,19 +3844,327 @@ class TablaPosicionesPage extends StatelessWidget {
     }
   }
 
+  List<String> obtenerFechasDisponibles(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> resultados,
+  ) {
+    final fechas = resultados
+        .map((doc) {
+          final data = doc.data();
+          return data['fecha']?.toString() ?? doc.id;
+        })
+        .where((fecha) {
+          return fecha.trim().isNotEmpty;
+        })
+        .toSet()
+        .toList();
+
+    fechas.sort((a, b) => b.compareTo(a));
+
+    return fechas;
+  }
+
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> usuariosValidos(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> usuarios,
+  ) {
+    final filtrados = usuarios.where((doc) {
+      return esUsuarioRanking(doc.data());
+    }).toList();
+
+    filtrados.sort((a, b) {
+      final nombreA = obtenerNombre(a.data()).toLowerCase();
+      final nombreB = obtenerNombre(b.data()).toLowerCase();
+      return nombreA.compareTo(nombreB);
+    });
+
+    return filtrados;
+  }
+
+  List<Map<String, dynamic>> construirRanking({
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> usuariosDocs,
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> pronosticosDocs,
+  }) {
+    final usarPuntosPronosticos =
+        fechasSeleccionadas.isNotEmpty || usuarioFiltroId != null;
+
+    final usuarios = usuariosValidos(usuariosDocs);
+
+    var ranking = usuarios.map((doc) {
+      final data = doc.data();
+
+      return <String, dynamic>{
+        'uid': doc.id,
+        'nombre': obtenerNombre(data),
+        'email': data['email']?.toString() ?? '',
+        'rol': obtenerRol(data),
+        'puntos': usarPuntosPronosticos ? 0 : obtenerPuntosActuales(data),
+      };
+    }).toList();
+
+    final indicePorUid = <String, int>{};
+
+    for (var i = 0; i < ranking.length; i++) {
+      indicePorUid[ranking[i]['uid'] as String] = i;
+    }
+
+    if (usarPuntosPronosticos) {
+      for (final doc in pronosticosDocs) {
+        final data = doc.data();
+
+        final uid = data['usuarioId']?.toString() ?? '';
+        final fecha = data['fecha']?.toString() ?? '';
+
+        if (!indicePorUid.containsKey(uid)) {
+          continue;
+        }
+
+        if (usuarioFiltroId != null && uid != usuarioFiltroId) {
+          continue;
+        }
+
+        if (fechasSeleccionadas.isNotEmpty &&
+            !fechasSeleccionadas.contains(fecha)) {
+          continue;
+        }
+
+        final puntosGanados = (data['puntosGanados'] as num?)?.toInt() ?? 0;
+        final index = indicePorUid[uid]!;
+
+        ranking[index]['puntos'] =
+            (ranking[index]['puntos'] as int) + puntosGanados;
+      }
+    }
+
+    if (usuarioFiltroId != null) {
+      ranking = ranking.where((jugador) {
+        return jugador['uid'] == usuarioFiltroId;
+      }).toList();
+    }
+
+    ranking.sort((a, b) {
+      final puntosA = a['puntos'] as int;
+      final puntosB = b['puntos'] as int;
+
+      final comparacionPuntos = puntosB.compareTo(puntosA);
+
+      if (comparacionPuntos != 0) {
+        return comparacionPuntos;
+      }
+
+      final nombreA = a['nombre'].toString().toLowerCase();
+      final nombreB = b['nombre'].toString().toLowerCase();
+
+      return nombreA.compareTo(nombreB);
+    });
+
+    return ranking;
+  }
+
+  List<MapEntry<String, int>> diasConPuntosJugador(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> pronosticosDocs,
+  ) {
+    final uid = usuarioFiltroId;
+
+    if (uid == null) {
+      return [];
+    }
+
+    final puntosPorFecha = <String, int>{};
+
+    for (final doc in pronosticosDocs) {
+      final data = doc.data();
+
+      final usuarioId = data['usuarioId']?.toString() ?? '';
+      final fecha = data['fecha']?.toString() ?? '';
+
+      if (usuarioId != uid || fecha.isEmpty) {
+        continue;
+      }
+
+      if (fechasSeleccionadas.isNotEmpty &&
+          !fechasSeleccionadas.contains(fecha)) {
+        continue;
+      }
+
+      final puntos = (data['puntosGanados'] as num?)?.toInt() ?? 0;
+
+      if (puntos <= 0) {
+        continue;
+      }
+
+      puntosPorFecha[fecha] = (puntosPorFecha[fecha] ?? 0) + puntos;
+    }
+
+    final lista = puntosPorFecha.entries.toList();
+    lista.sort((a, b) => b.key.compareTo(a.key));
+
+    return lista;
+  }
+
+  String nombreUsuarioSeleccionado(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> usuariosDocs,
+  ) {
+    final uid = usuarioFiltroId;
+
+    if (uid == null) {
+      return '';
+    }
+
+    for (final doc in usuariosDocs) {
+      if (doc.id == uid) {
+        return obtenerNombre(doc.data());
+      }
+    }
+
+    return 'Jugador';
+  }
+
+  String subtituloResumen({
+    required bool hayFiltros,
+    required int totalJugadores,
+  }) {
+    if (!hayFiltros) {
+      return 'Puntos acumulados desde el último reinicio del juego.';
+    }
+
+    if (fechasSeleccionadas.isNotEmpty && usuarioFiltroId != null) {
+      return 'Puntos del jugador en los días seleccionados.';
+    }
+
+    if (fechasSeleccionadas.isNotEmpty) {
+      return 'Ranking calculado solo con los días seleccionados.';
+    }
+
+    return 'Detalle histórico del jugador seleccionado.';
+  }
+
+  Future<void> abrirSelectorFechas(List<String> fechasDisponibles) async {
+    if (fechasDisponibles.isEmpty) {
+      return;
+    }
+
+    final seleccionTemporal = Set<String>.from(fechasSeleccionadas);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final alto = MediaQuery.of(sheetContext).size.height * 0.72;
+
+            return SafeArea(
+              child: SizedBox(
+                height: alto,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Filtrar días',
+                              style: AppEstilos.tituloTarjeta(context),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              Navigator.pop(sheetContext);
+                            },
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Selecciona uno o varios días. Pueden ser días no consecutivos.',
+                        style: AppEstilos.textoSecundarioStyle(context),
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: fechasDisponibles.map((fecha) {
+                              final seleccionado = seleccionTemporal.contains(
+                                fecha,
+                              );
+
+                              return FilterChip(
+                                label: Text(fecha),
+                                selected: seleccionado,
+                                onSelected: (valor) {
+                                  setModalState(() {
+                                    if (valor) {
+                                      seleccionTemporal.add(fecha);
+                                    } else {
+                                      seleccionTemporal.remove(fecha);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                setModalState(() {
+                                  seleccionTemporal.clear();
+                                });
+                              },
+                              icon: const Icon(Icons.cleaning_services),
+                              label: const Text('Limpiar'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                setState(() {
+                                  fechasSeleccionadas.clear();
+                                  fechasSeleccionadas.addAll(seleccionTemporal);
+                                });
+
+                                Navigator.pop(sheetContext);
+                              },
+                              icon: const Icon(Icons.check),
+                              label: const Text('Aplicar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Widget tarjetaResumenRanking({
     required BuildContext context,
     required int totalJugadores,
     required int mayorPuntaje,
+    required bool hayFiltros,
   }) {
     return Card(
       color: AppEstilos.tarjeta(context),
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
           children: [
             CircleAvatar(
-              radius: 25,
+              radius: 22,
               backgroundColor: AppEstilos.verdePrincipal(
                 context,
               ).withOpacity(0.16),
@@ -3367,18 +4173,21 @@ class TablaPosicionesPage extends StatelessWidget {
                 color: AppEstilos.verdePrincipal(context),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Ranking actual',
+                    hayFiltros ? 'Ranking filtrado' : 'Ranking actual',
                     style: AppEstilos.tituloTarjeta(context),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
-                    'Participantes activos: $totalJugadores',
+                    subtituloResumen(
+                      hayFiltros: hayFiltros,
+                      totalJugadores: totalJugadores,
+                    ),
                     style: AppEstilos.textoSecundarioStyle(context),
                   ),
                 ],
@@ -3390,17 +4199,14 @@ class TablaPosicionesPage extends StatelessWidget {
                 Text(
                   '$mayorPuntaje pts',
                   style: TextStyle(
-                    fontSize: 22,
+                    fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: AppEstilos.textoPrincipal(context),
+                    color: AppEstilos.verdePrincipal(context),
                   ),
                 ),
                 Text(
-                  'mayor puntaje',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppEstilos.textoSecundario(context),
-                  ),
+                  '$totalJugadores jugadores',
+                  style: AppEstilos.textoSecundarioStyle(context),
                 ),
               ],
             ),
@@ -3410,57 +4216,184 @@ class TablaPosicionesPage extends StatelessWidget {
     );
   }
 
-  Widget tarjetaPodio({
+  Widget tarjetaFiltrosRanking({
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> usuariosDocs,
+    required List<String> fechasDisponibles,
+  }) {
+    final usuarios = usuariosValidos(usuariosDocs);
+
+    final valorUsuario =
+        usuarioFiltroId != null &&
+            usuarios.any((doc) => doc.id == usuarioFiltroId)
+        ? usuarioFiltroId!
+        : '';
+
+    final hayFiltros =
+        fechasSeleccionadas.isNotEmpty || usuarioFiltroId != null;
+
+    final fechasTexto = fechasSeleccionadas.isEmpty
+        ? 'Todos los días'
+        : '${fechasSeleccionadas.length} día(s)';
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Filtros',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 210,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: fechasDisponibles.isEmpty
+                        ? null
+                        : () => abrirSelectorFechas(fechasDisponibles),
+                    icon: const Icon(Icons.filter_alt),
+                    label: Text(fechasTexto),
+                  ),
+                ),
+                SizedBox(
+                  width: 270,
+                  child: DropdownButtonFormField<String>(
+                    value: valorUsuario,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Jugador',
+                      prefixIcon: Icon(Icons.person_search),
+                    ),
+                    items: [
+                      const DropdownMenuItem(
+                        value: '',
+                        child: Text('Todos los jugadores'),
+                      ),
+                      ...usuarios.map((doc) {
+                        final data = doc.data();
+                        final nombre = obtenerNombre(data);
+                        final rol = textoRol(obtenerRol(data));
+
+                        return DropdownMenuItem(
+                          value: doc.id,
+                          child: Text(
+                            '$nombre • $rol',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }),
+                    ],
+                    onChanged: (valor) {
+                      setState(() {
+                        usuarioFiltroId = valor == null || valor.isEmpty
+                            ? null
+                            : valor;
+                      });
+                    },
+                  ),
+                ),
+                if (hayFiltros)
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        fechasSeleccionadas.clear();
+                        usuarioFiltroId = null;
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                    label: const Text('Limpiar filtros'),
+                  ),
+              ],
+            ),
+            if (fechasSeleccionadas.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final fecha
+                      in (fechasSeleccionadas.toList()
+                        ..sort((a, b) => b.compareTo(a))))
+                    InputChip(
+                      label: Text(fecha),
+                      onDeleted: () {
+                        setState(() {
+                          fechasSeleccionadas.remove(fecha);
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaJugadorRankingCompacta({
     required BuildContext context,
     required int posicion,
     required Map<String, dynamic> data,
   }) {
-    final nombre = obtenerNombre(data);
-    final rol = obtenerRol(data);
-    final puntos = obtenerPuntos(data);
+    final nombre = data['nombre']?.toString() ?? 'Usuario';
+    final rol = data['rol']?.toString() ?? 'jugador';
+    final puntos = (data['puntos'] as num?)?.toInt() ?? 0;
+
     final color = colorRanking(posicion, context);
 
-    final esOscuro = AppEstilos.esOscuro(context);
-
     return Card(
-      color: esOscuro && posicion == 1
-          ? color.withOpacity(0.18)
-          : AppEstilos.tarjeta(context),
+      color: AppEstilos.tarjeta(context),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: posicion == 1 ? color.withOpacity(0.45) : Colors.transparent,
-            width: posicion == 1 ? 1.2 : 0,
+            color: posicion <= 3 ? color.withOpacity(0.38) : Colors.transparent,
+            width: posicion <= 3 ? 1.1 : 0,
           ),
         ),
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
             CircleAvatar(
-              radius: 28,
-              backgroundColor: AppEstilos.esOscuro(context)
-                  ? color.withOpacity(0.18)
-                  : color.withOpacity(0.24),
+              radius: 20,
+              backgroundColor: color.withOpacity(0.16),
               child: Text(
                 medallaRanking(posicion),
-                style: const TextStyle(fontSize: 24),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: posicion > 3 ? color : null,
+                  fontSize: posicion > 3 ? 13 : 16,
+                ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: posicion == 1 ? 21 : 19,
+                      fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: AppEstilos.textoPrincipal(context),
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     textoRol(rol),
                     style: AppEstilos.textoSecundarioStyle(context),
@@ -3468,10 +4401,11 @@ class TablaPosicionesPage extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(width: 10),
             Text(
               '$puntos pts',
               style: TextStyle(
-                fontSize: posicion == 1 ? 24 : 22,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -3482,82 +4416,118 @@ class TablaPosicionesPage extends StatelessWidget {
     );
   }
 
-  Widget tarjetaJugadorNormal({
-    required BuildContext context,
-    required int posicion,
-    required Map<String, dynamic> data,
+  Widget tarjetaDiasConPuntos({
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> usuariosDocs,
+    required List<QueryDocumentSnapshot<Map<String, dynamic>>> pronosticosDocs,
   }) {
-    final nombre = obtenerNombre(data);
-    final rol = obtenerRol(data);
-    final puntos = obtenerPuntos(data);
+    if (usuarioFiltroId == null) {
+      return const SizedBox.shrink();
+    }
+
+    final nombre = nombreUsuarioSeleccionado(usuariosDocs);
+    final dias = diasConPuntosJugador(pronosticosDocs);
 
     return Card(
-      color: AppEstilos.tarjeta(context),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: CircleAvatar(
-          backgroundColor: AppEstilos.esOscuro(context)
-              ? AppEstilos.verdePrincipal(context).withOpacity(0.16)
-              : Colors.green.shade100,
-          child: Text(
-            '#$posicion',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppEstilos.verdePrincipal(context),
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Días con puntos de $nombre',
+              style: AppEstilos.tituloTarjeta(context),
             ),
-          ),
-        ),
-        title: Text(
-          nombre,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppEstilos.textoPrincipal(context),
-          ),
-        ),
-        subtitle: Text(
-          textoRol(rol),
-          style: AppEstilos.textoSecundarioStyle(context),
-        ),
-        trailing: Text(
-          '$puntos pts',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: AppEstilos.textoPrincipal(context),
-          ),
+            const SizedBox(height: 6),
+            Text(
+              fechasSeleccionadas.isEmpty
+                  ? 'Se muestran todos los días donde consiguió puntos.'
+                  : 'Se muestran solo los días seleccionados donde consiguió puntos.',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 12),
+            if (dias.isEmpty)
+              Text(
+                'No consiguió puntos en el filtro seleccionado.',
+                style: AppEstilos.textoSecundarioStyle(context),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: dias.map((entry) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppEstilos.tarjeta(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppEstilos.verdePrincipal(
+                          context,
+                        ).withOpacity(0.25),
+                      ),
+                    ),
+                    child: Text(
+                      '${entry.key} • ${entry.value} pts',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.verdePrincipal(context),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+          ],
         ),
       ),
     );
   }
 
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> filtrarYOrdenarUsuarios(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-  ) {
-    final usuarios = docs.where((doc) {
-      final data = doc.data();
-      final rol = obtenerRol(data);
-      final activo = data['activo'] == true;
+  Widget tarjetaSinResultados() {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.search_off,
+              size: 48,
+              color: AppEstilos.textoSecundario(context),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'No hay datos para el filtro seleccionado.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Prueba limpiando los filtros o seleccionando otros días.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-      return activo && (rol == 'jugador' || rol == 'administrador');
-    }).toList();
-
-    usuarios.sort((a, b) {
-      final dataA = a.data();
-      final dataB = b.data();
-
-      final puntosA = obtenerPuntos(dataA);
-      final puntosB = obtenerPuntos(dataB);
-
-      final comparacionPuntos = puntosB.compareTo(puntosA);
-
-      if (comparacionPuntos != 0) {
-        return comparacionPuntos;
-      }
-
-      return obtenerNombre(dataA).compareTo(obtenerNombre(dataB));
-    });
-
-    return usuarios;
+  Widget errorCargando(String texto) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          texto,
+          textAlign: TextAlign.center,
+          style: AppEstilos.textoNormal(context),
+        ),
+      ),
+    );
   }
 
   @override
@@ -3567,101 +4537,118 @@ class TablaPosicionesPage extends StatelessWidget {
       appBar: AppBar(title: const Text('Ranking')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('usuarios').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+        builder: (context, usuariosSnapshot) {
+          if (usuariosSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Error al cargar ranking:\n${snapshot.error}',
-                  textAlign: TextAlign.center,
-                  style: AppEstilos.textoNormal(context),
-                ),
-              ),
+          if (usuariosSnapshot.hasError) {
+            return errorCargando(
+              'Error al cargar usuarios:\n${usuariosSnapshot.error}',
             );
           }
 
-          final usuarios = filtrarYOrdenarUsuarios(snapshot.data?.docs ?? []);
-
-          if (usuarios.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Card(
-                  color: AppEstilos.tarjeta(context),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.leaderboard,
-                          size: 56,
-                          color: AppEstilos.textoSecundario(context),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Todavía no hay participantes activos en el ranking.',
-                          textAlign: TextAlign.center,
-                          style: AppEstilos.tituloTarjeta(context),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }
-
-          final mayorPuntaje = obtenerPuntos(usuarios.first.data());
-
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              tarjetaResumenRanking(
-                context: context,
-                totalJugadores: usuarios.length,
-                mayorPuntaje: mayorPuntaje,
-              ),
-              const SizedBox(height: 20),
-
-              Text('Podio', style: AppEstilos.tituloTarjeta(context)),
-              const SizedBox(height: 10),
-
-              ...usuarios.take(3).toList().asMap().entries.map((entry) {
-                final index = entry.key;
-                final doc = entry.value;
-
-                return tarjetaPodio(
-                  context: context,
-                  posicion: index + 1,
-                  data: doc.data(),
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance
+                .collection('resultados')
+                .orderBy('fecha', descending: true)
+                .snapshots(),
+            builder: (context, resultadosSnapshot) {
+              if (resultadosSnapshot.hasError) {
+                return errorCargando(
+                  'Error al cargar días:\n${resultadosSnapshot.error}',
                 );
-              }),
+              }
 
-              if (usuarios.length > 3) ...[
-                const SizedBox(height: 22),
-                Text(
-                  'Otros participantes',
-                  style: AppEstilos.tituloTarjeta(context),
-                ),
-                const SizedBox(height: 10),
-                ...usuarios.skip(3).toList().asMap().entries.map((entry) {
-                  final index = entry.key;
-                  final doc = entry.value;
+              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('pronosticos')
+                    .snapshots(),
+                builder: (context, pronosticosSnapshot) {
+                  if (pronosticosSnapshot.hasError) {
+                    return errorCargando(
+                      'Error al cargar pronósticos:\n${pronosticosSnapshot.error}',
+                    );
+                  }
 
-                  return tarjetaJugadorNormal(
-                    context: context,
-                    posicion: index + 4,
-                    data: doc.data(),
+                  final usuariosDocs = usuariosSnapshot.data?.docs ?? [];
+                  final resultadosDocs = resultadosSnapshot.data?.docs ?? [];
+                  final pronosticosDocs = pronosticosSnapshot.data?.docs ?? [];
+
+                  final fechasDisponibles = obtenerFechasDisponibles(
+                    resultadosDocs,
                   );
-                }),
-              ],
-            ],
+
+                  final ranking = construirRanking(
+                    usuariosDocs: usuariosDocs,
+                    pronosticosDocs: pronosticosDocs,
+                  );
+
+                  final hayFiltros =
+                      fechasSeleccionadas.isNotEmpty || usuarioFiltroId != null;
+
+                  final mayorPuntaje = ranking.isEmpty
+                      ? 0
+                      : (ranking.first['puntos'] as num?)?.toInt() ?? 0;
+
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          tarjetaResumenRanking(
+                            context: context,
+                            totalJugadores: ranking.length,
+                            mayorPuntaje: mayorPuntaje,
+                            hayFiltros: hayFiltros,
+                          ),
+                          const SizedBox(height: 12),
+
+                          tarjetaFiltrosRanking(
+                            usuariosDocs: usuariosDocs,
+                            fechasDisponibles: fechasDisponibles,
+                          ),
+
+                          if (usuarioFiltroId != null) ...[
+                            const SizedBox(height: 12),
+                            tarjetaDiasConPuntos(
+                              usuariosDocs: usuariosDocs,
+                              pronosticosDocs: pronosticosDocs,
+                            ),
+                          ],
+
+                          const SizedBox(height: 16),
+                          Text(
+                            hayFiltros
+                                ? 'Resultado del filtro'
+                                : 'Participantes',
+                            style: AppEstilos.tituloTarjeta(context),
+                          ),
+                          const SizedBox(height: 8),
+
+                          if (ranking.isEmpty)
+                            tarjetaSinResultados()
+                          else
+                            ...ranking.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              final data = entry.value;
+
+                              return tarjetaJugadorRankingCompacta(
+                                context: context,
+                                posicion: index + 1,
+                                data: data,
+                              );
+                            }),
+
+                          const SizedBox(height: 20),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
           );
         },
       ),
@@ -3680,7 +4667,9 @@ class RegistrarResultadosPage extends StatefulWidget {
 }
 
 class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
-  final fechaController = TextEditingController(text: '2026-06-11');
+  final fechaController = TextEditingController(
+    text: fechaDefaultMundialTexto(),
+  );
 
   final p1LocalRealController = TextEditingController();
   final p1VisitanteRealController = TextEditingController();
