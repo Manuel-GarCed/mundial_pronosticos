@@ -1013,7 +1013,16 @@ class MainShellPage extends StatefulWidget {
 class _MainShellPageState extends State<MainShellPage> {
   int indiceActual = 0;
 
+  final GlobalKey<_PronosticoDelDiaPageState> pronosticoPageKey =
+      GlobalKey<_PronosticoDelDiaPageState>();
+
   void cambiarPestana(int indice) {
+    final saliendoDePartidos = indiceActual == 1 && indice != 1;
+
+    if (saliendoDePartidos) {
+      pronosticoPageKey.currentState?.restaurarModoLecturaPronostico();
+    }
+
     setState(() {
       indiceActual = indice;
     });
@@ -1038,6 +1047,7 @@ class _MainShellPageState extends State<MainShellPage> {
         onIrMas: () => cambiarPestana(3),
       ),
       PronosticoDelDiaPage(
+        key: pronosticoPageKey,
         uid: widget.uid,
         nombre: widget.nombre,
         email: widget.email,
@@ -1748,6 +1758,22 @@ class MasPage extends StatelessWidget {
                   );
                 },
               ),
+              divisor(),
+              itemMenu(
+                context: context,
+                icono: Icons.payments,
+                titulo: 'Premios cobrados',
+                subtitulo: 'Dinero ganado por cada participante',
+                color: Colors.amber.shade700,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const PremiosCobradosPage(),
+                    ),
+                  );
+                },
+              ),
             ],
           ),
 
@@ -1801,6 +1827,22 @@ class MasPage extends StatelessWidget {
                   },
                 ),
               ],
+            ),
+            divisor(),
+            itemMenu(
+              context: context,
+              icono: Icons.emoji_events,
+              titulo: 'Cierre final por ranking',
+              subtitulo: 'Simular y repartir el fondo según la tabla de puntos',
+              color: Colors.amber.shade700,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CierreFinalRankingPage(adminUid: uid),
+                  ),
+                );
+              },
             ),
           ],
 
@@ -3472,10 +3514,7 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              const Icon(
-                Icons.warning,
-                color: Colors.orange,
-              ),
+              const Icon(Icons.warning, color: Colors.orange),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -3500,8 +3539,8 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     final titulo = puedePronosticar
         ? 'Cierre de pronóstico'
         : cerradoPorEstado
-            ? 'Día cerrado'
-            : 'Pronósticos cerrados';
+        ? 'Día cerrado'
+        : 'Pronósticos cerrados';
 
     final textoChip = puedePronosticar ? formatoContador(restante) : 'Cerrado';
 
@@ -3554,16 +3593,11 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
             ),
             const SizedBox(width: 10),
             Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 6,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
                 color: color.withOpacity(0.14),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: color.withOpacity(0.25),
-                ),
+                border: Border.all(color: color.withOpacity(0.25)),
               ),
               child: Text(
                 textoChip,
@@ -3579,6 +3613,54 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
         ),
       ),
     );
+  }
+
+  Future<void> restaurarModoLecturaPronostico() async {
+    if (!existePronosticoActual) {
+      return;
+    }
+
+    if (formularioPronosticoBloqueado) {
+      return;
+    }
+
+    final fecha = fechaController.text.trim();
+
+    if (fecha.isEmpty) {
+      return;
+    }
+
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('pronosticos')
+          .where('usuarioId', isEqualTo: widget.uid)
+          .where('fecha', isEqualTo: fecha)
+          .limit(1)
+          .get();
+
+      if (!mounted) return;
+
+      if (snapshot.docs.isNotEmpty) {
+        final data = snapshot.docs.first.data();
+
+        p1LocalController.text = '${data['p1GolesLocal'] ?? ''}';
+        p1VisitanteController.text = '${data['p1GolesVisitante'] ?? ''}';
+        p2LocalController.text = '${data['p2GolesLocal'] ?? ''}';
+        p2VisitanteController.text = '${data['p2GolesVisitante'] ?? ''}';
+      }
+
+      setState(() {
+        formularioPronosticoBloqueado = true;
+        mensaje = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        formularioPronosticoBloqueado = true;
+        mensaje = null;
+      });
+    }
   }
 
   @override
@@ -5121,7 +5203,7 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
         }
 
         textoFinal +=
-            '\n\nEl premio queda pendiente de entrega. Luego agregaremos el botón para confirmar pago.';
+            '\n\nEl premio queda pendiente de entrega. Puedes confirmarlo desde la tarjeta de resultado registrado.';
       }
 
       setState(() {
@@ -5247,7 +5329,6 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
         'diasIncluidosFechas': <String>[],
         'estado': 'pendiente_entrega',
         'creadoPor': widget.adminUid,
-        'creadoEn': FieldValue.serverTimestamp(),
       };
     }
 
@@ -5261,6 +5342,12 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
       final fondoData = fondoDoc.data();
 
       final fechaFondo = fondoData['fecha']?.toString() ?? fondoDoc.id;
+
+      // No se puede usar dinero de días posteriores al día ganador.
+      if (fechaFondo.compareTo(fechaGanadora) > 0) {
+        continue;
+      }
+
       final montoDisponible =
           (fondoData['montoDisponible'] as num?)?.toDouble() ?? 0;
       final montoTotal = (fondoData['montoTotal'] as num?)?.toDouble() ?? 0;
@@ -5340,12 +5427,13 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
       final premioId =
           premio['premioId']?.toString() ?? '${fechaGanadora}_$ganadorId';
 
-      await firestore
-          .collection('premios')
-          .doc(premioId)
-          .set(premio, SetOptions(merge: true));
+      await firestore.collection('premios').doc(premioId).set({
+        ...premio,
+        'creadoEn': FieldValue.serverTimestamp(),
+        'actualizadoEn': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
 
-      premiosCalculados.add(premio);
+      premiosCalculados.add(Map<String, dynamic>.from(premio));
     }
 
     await firestore.collection('resultados').doc(fechaGanadora).set({
@@ -5875,6 +5963,39 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
                   'Ciclo cerrado: ${cicloCerrado ? 'Sí' : 'No'}',
                   style: AppEstilos.textoSecundarioStyle(context),
                 ),
+                if (hayGanador &&
+                    !premioEntregado &&
+                    montoPremioCalculado > 0) ...[
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: procesando
+                          ? null
+                          : () => confirmarPremioEntregado(
+                              data['fecha']?.toString() ?? fecha,
+                            ),
+                      icon: const Icon(Icons.payments),
+                      label: const Text('Confirmar premio entregado'),
+                    ),
+                  ),
+                ],
+
+                if (hayGanador && premioEntregado && !cicloCerrado) ...[
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: FilledButton.icon(
+                      onPressed: procesando
+                          ? null
+                          : () => cerrarCicloYReiniciarPuntos(data),
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text('Cerrar ciclo y reiniciar puntos'),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -6874,6 +6995,900 @@ class HistoricoDetallePage extends StatelessWidget {
   }
 }
 
+class CierreFinalRankingPage extends StatefulWidget {
+  final String adminUid;
+
+  const CierreFinalRankingPage({super.key, required this.adminUid});
+
+  @override
+  State<CierreFinalRankingPage> createState() => _CierreFinalRankingPageState();
+}
+
+class _CierreFinalRankingPageState extends State<CierreFinalRankingPage> {
+  late Future<Map<String, dynamic>> simulacionFuture;
+  bool procesando = false;
+  String? mensaje;
+
+  @override
+  void initState() {
+    super.initState();
+    simulacionFuture = calcularSimulacion();
+  }
+
+  void refrescarSimulacion() {
+    setState(() {
+      mensaje = null;
+      simulacionFuture = calcularSimulacion();
+    });
+  }
+
+  bool usuarioValidoRanking(Map<String, dynamic> data) {
+    final activo = data['activo'] == true;
+    final rol = data['rol']?.toString() ?? 'jugador';
+
+    return activo && (rol == 'jugador' || rol == 'administrador');
+  }
+
+  String textoRolCierre(String rol) {
+    switch (rol) {
+      case 'administrador':
+        return 'Administrador';
+      case 'jugador':
+        return 'Jugador';
+      default:
+        return rol;
+    }
+  }
+
+  Future<Map<String, dynamic>> calcularSimulacion() async {
+    final firestore = FirebaseFirestore.instance;
+
+    final usuariosSnap = await firestore.collection('usuarios').get();
+    final fondosSnap = await firestore.collection('fondos_dia').get();
+    final pronosticosSnap = await firestore.collection('pronosticos').get();
+
+    final usuarios = usuariosSnap.docs
+        .where((doc) {
+          return usuarioValidoRanking(doc.data());
+        })
+        .map((doc) {
+          final data = doc.data();
+
+          return <String, dynamic>{
+            'uid': doc.id,
+            'nombre': data['nombre']?.toString() ?? 'Usuario',
+            'email': data['email']?.toString() ?? '',
+            'rol': data['rol']?.toString() ?? 'jugador',
+            'puntos': (data['puntosActuales'] as num?)?.toInt() ?? 0,
+            'posicionRanking': 0,
+          };
+        })
+        .toList();
+
+    usuarios.sort((a, b) {
+      final puntosA = a['puntos'] as int;
+      final puntosB = b['puntos'] as int;
+
+      final comparacionPuntos = puntosB.compareTo(puntosA);
+
+      if (comparacionPuntos != 0) {
+        return comparacionPuntos;
+      }
+
+      return a['nombre'].toString().compareTo(b['nombre'].toString());
+    });
+
+    int posicionActual = 0;
+    int? puntosAnterior;
+
+    for (var i = 0; i < usuarios.length; i++) {
+      final puntos = usuarios[i]['puntos'] as int;
+
+      if (puntosAnterior == null || puntos != puntosAnterior) {
+        posicionActual = i + 1;
+        puntosAnterior = puntos;
+      }
+
+      usuarios[i]['posicionRanking'] = posicionActual;
+    }
+
+    final participacionesPorUsuario = <String, Set<String>>{};
+
+    for (final doc in pronosticosSnap.docs) {
+      final data = doc.data();
+
+      final usuarioId = data['usuarioId']?.toString() ?? '';
+      final fecha = data['fecha']?.toString() ?? '';
+
+      if (usuarioId.isEmpty || fecha.isEmpty) {
+        continue;
+      }
+
+      participacionesPorUsuario.putIfAbsent(usuarioId, () => <String>{});
+      participacionesPorUsuario[usuarioId]!.add(fecha);
+    }
+
+    final fondos = fondosSnap.docs
+        .map((doc) {
+          final data = doc.data();
+
+          final fecha = data['fecha']?.toString() ?? doc.id;
+          final montoDisponible =
+              (data['montoDisponible'] as num?)?.toDouble() ?? 0;
+          final montoTotal = (data['montoTotal'] as num?)?.toDouble() ?? 0;
+
+          return <String, dynamic>{
+            'fecha': fecha,
+            'docId': doc.id,
+            'montoDisponible': montoDisponible,
+            'montoTotal': montoTotal,
+          };
+        })
+        .where((fondo) {
+          return (fondo['montoDisponible'] as double) > 0;
+        })
+        .toList();
+
+    fondos.sort((a, b) {
+      return a['fecha'].toString().compareTo(b['fecha'].toString());
+    });
+
+    final disponiblePorFecha = <String, double>{};
+
+    for (final fondo in fondos) {
+      disponiblePorFecha[fondo['fecha'].toString()] =
+          fondo['montoDisponible'] as double;
+    }
+
+    final premiosPorUsuario = <String, Map<String, dynamic>>{};
+    final montoUsadoPorFecha = <String, double>{};
+    final repartosPorFecha = <String, List<Map<String, dynamic>>>{};
+
+    void agregarPremio({
+      required Map<String, dynamic> usuario,
+      required String fecha,
+      required double montoDia,
+      required double montoAsignado,
+    }) {
+      final uid = usuario['uid'].toString();
+
+      premiosPorUsuario.putIfAbsent(uid, () {
+        return <String, dynamic>{
+          'usuarioId': uid,
+          'usuarioNombre': usuario['nombre']?.toString() ?? 'Usuario',
+          'rol': usuario['rol']?.toString() ?? 'jugador',
+          'posicionRanking': usuario['posicionRanking'] ?? 0,
+          'puntos': usuario['puntos'] ?? 0,
+          'montoPremio': 0.0,
+          'diasIncluidos': <Map<String, dynamic>>[],
+        };
+      });
+
+      premiosPorUsuario[uid]!['montoPremio'] =
+          (premiosPorUsuario[uid]!['montoPremio'] as double) + montoAsignado;
+
+      final diasIncluidos =
+          premiosPorUsuario[uid]!['diasIncluidos']
+              as List<Map<String, dynamic>>;
+
+      diasIncluidos.add({
+        'fecha': fecha,
+        'montoDia': montoDia,
+        'montoAsignado': montoAsignado,
+      });
+
+      montoUsadoPorFecha[fecha] =
+          (montoUsadoPorFecha[fecha] ?? 0) + montoAsignado;
+
+      repartosPorFecha.putIfAbsent(fecha, () => <Map<String, dynamic>>[]);
+      repartosPorFecha[fecha]!.add({
+        'ganadorId': uid,
+        'ganadorNombre': usuario['nombre']?.toString() ?? 'Usuario',
+        'posicionRanking': usuario['posicionRanking'] ?? 0,
+        'puntos': usuario['puntos'] ?? 0,
+        'montoAsignado': montoAsignado,
+        'origen': 'cierre_final_ranking',
+      });
+    }
+
+    var index = 0;
+
+    while (index < usuarios.length) {
+      final puntosGrupo = usuarios[index]['puntos'] as int;
+
+      final grupo = <Map<String, dynamic>>[];
+
+      while (index < usuarios.length &&
+          usuarios[index]['puntos'] == puntosGrupo) {
+        grupo.add(usuarios[index]);
+        index++;
+      }
+
+      for (final fondo in fondos) {
+        final fecha = fondo['fecha'].toString();
+        final montoDisponible = disponiblePorFecha[fecha] ?? 0;
+
+        if (montoDisponible <= 0) {
+          continue;
+        }
+
+        final elegibles = grupo.where((usuario) {
+          final uid = usuario['uid'].toString();
+          final participaciones = participacionesPorUsuario[uid] ?? <String>{};
+
+          return participaciones.contains(fecha);
+        }).toList();
+
+        if (elegibles.isEmpty) {
+          continue;
+        }
+
+        final montoPorGanador = montoDisponible / elegibles.length;
+
+        for (final ganador in elegibles) {
+          agregarPremio(
+            usuario: ganador,
+            fecha: fecha,
+            montoDia: montoDisponible,
+            montoAsignado: montoPorGanador,
+          );
+        }
+
+        disponiblePorFecha[fecha] = 0;
+      }
+
+      final quedaFondo = disponiblePorFecha.values.any((monto) => monto > 0);
+
+      if (!quedaFondo) {
+        break;
+      }
+    }
+
+    final premiosCalculados = premiosPorUsuario.values.toList();
+
+    premiosCalculados.sort((a, b) {
+      final posicionA = (a['posicionRanking'] as num?)?.toInt() ?? 0;
+      final posicionB = (b['posicionRanking'] as num?)?.toInt() ?? 0;
+
+      final comparacionPosicion = posicionA.compareTo(posicionB);
+
+      if (comparacionPosicion != 0) {
+        return comparacionPosicion;
+      }
+
+      final montoA = (a['montoPremio'] as num?)?.toDouble() ?? 0;
+      final montoB = (b['montoPremio'] as num?)?.toDouble() ?? 0;
+
+      return montoB.compareTo(montoA);
+    });
+
+    final totalDisponibleInicial = fondos.fold<double>(0, (total, fondo) {
+      return total + ((fondo['montoDisponible'] as num?)?.toDouble() ?? 0);
+    });
+
+    final totalEntregado = premiosCalculados.fold<double>(0, (total, premio) {
+      return total + ((premio['montoPremio'] as num?)?.toDouble() ?? 0);
+    });
+
+    final totalSobrante = disponiblePorFecha.values.fold<double>(0, (a, b) {
+      return a + b;
+    });
+
+    final fondosSobrantes = disponiblePorFecha.entries
+        .where((entry) {
+          return entry.value > 0;
+        })
+        .map((entry) {
+          return {'fecha': entry.key, 'montoDisponible': entry.value};
+        })
+        .toList();
+
+    return {
+      'rankingUsado': usuarios,
+      'fondosDisponibles': fondos,
+      'totalDisponibleInicial': totalDisponibleInicial,
+      'totalEntregado': totalEntregado,
+      'totalSobrante': totalSobrante,
+      'premiosCalculados': premiosCalculados,
+      'montoUsadoPorFecha': montoUsadoPorFecha,
+      'repartosPorFecha': repartosPorFecha,
+      'fondosSobrantes': fondosSobrantes,
+    };
+  }
+
+  Future<void> confirmarCierreFinal(Map<String, dynamic> simulacion) async {
+    final totalEntregado =
+        (simulacion['totalEntregado'] as num?)?.toDouble() ?? 0;
+
+    if (totalEntregado <= 0) {
+      setState(() {
+        mensaje = 'No hay monto disponible para entregar en este cierre.';
+      });
+      return;
+    }
+
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Confirmar cierre final'),
+          content: Text(
+            '¿Estás seguro de cerrar el juego por ranking?\n\n'
+            'Se registrarán premios finales por ${formatoDinero(totalEntregado)}.\n\n'
+            'Esta acción marcará los fondos correspondientes como reclamados.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Confirmar cierre'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmar != true) {
+      return;
+    }
+
+    setState(() {
+      procesando = true;
+      mensaje = null;
+    });
+
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      final simulacionActual = await calcularSimulacion();
+
+      final premios = (simulacionActual['premiosCalculados'] as List? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .toList();
+
+      final totalEntregadoActual =
+          (simulacionActual['totalEntregado'] as num?)?.toDouble() ?? 0;
+
+      if (totalEntregadoActual <= 0 || premios.isEmpty) {
+        if (!mounted) return;
+
+        setState(() {
+          procesando = false;
+          mensaje =
+              'No se pudo confirmar porque ya no hay fondo disponible para entregar.';
+        });
+
+        return;
+      }
+
+      final cierreRef = firestore.collection('cierres_finales').doc();
+
+      final montoUsadoPorFecha = Map<String, dynamic>.from(
+        simulacionActual['montoUsadoPorFecha'],
+      );
+
+      final repartosPorFecha = Map<String, dynamic>.from(
+        simulacionActual['repartosPorFecha'],
+      );
+
+      final batch = firestore.batch();
+
+      batch.set(cierreRef, {
+        'estado': 'confirmado',
+        'tipo': 'ranking_final',
+        'adminUid': widget.adminUid,
+        'totalDisponibleInicial':
+            simulacionActual['totalDisponibleInicial'] ?? 0,
+        'totalEntregado': totalEntregadoActual,
+        'totalSobrante': simulacionActual['totalSobrante'] ?? 0,
+        'rankingUsado': simulacionActual['rankingUsado'] ?? [],
+        'premiosCalculados': premios,
+        'fondosSobrantes': simulacionActual['fondosSobrantes'] ?? [],
+        'creadoEn': FieldValue.serverTimestamp(),
+      });
+
+      for (final premio in premios) {
+        final usuarioId = premio['usuarioId']?.toString() ?? '';
+        final montoPremio = (premio['montoPremio'] as num?)?.toDouble() ?? 0;
+
+        if (usuarioId.isEmpty || montoPremio <= 0) {
+          continue;
+        }
+
+        final usuarioRef = firestore.collection('usuarios').doc(usuarioId);
+
+        batch.update(usuarioRef, {
+          'totalPremiosGanados': FieldValue.increment(montoPremio),
+          'actualizadoEn': FieldValue.serverTimestamp(),
+        });
+
+        final premioRef = firestore
+            .collection('premios_finales')
+            .doc('${cierreRef.id}_$usuarioId');
+
+        batch.set(premioRef, {
+          'cierreFinalId': cierreRef.id,
+          'usuarioId': usuarioId,
+          'usuarioNombre': premio['usuarioNombre'] ?? 'Usuario',
+          'posicionRanking': premio['posicionRanking'] ?? 0,
+          'puntos': premio['puntos'] ?? 0,
+          'montoPremio': montoPremio,
+          'diasIncluidos': premio['diasIncluidos'] ?? [],
+          'tipo': 'ranking_final',
+          'estado': 'pendiente_entrega',
+          'creadoEn': FieldValue.serverTimestamp(),
+        });
+      }
+
+      for (final entry in montoUsadoPorFecha.entries) {
+        final fecha = entry.key;
+        final montoUsado = (entry.value as num?)?.toDouble() ?? 0;
+
+        if (montoUsado <= 0) {
+          continue;
+        }
+
+        final repartos = repartosPorFecha[fecha];
+
+        final fondoRef = firestore.collection('fondos_dia').doc(fecha);
+
+        batch.update(fondoRef, {
+          'montoDisponible': 0,
+          'estado': 'reclamado',
+          'reclamadoPorCierreFinal': true,
+          'cierreFinalId': cierreRef.id,
+          'actualizadoEn': FieldValue.serverTimestamp(),
+          if (repartos is List) 'repartos': FieldValue.arrayUnion(repartos),
+        });
+      }
+
+      final cicloActivoSnapshot = await firestore
+          .collection('ciclos')
+          .where('estado', isEqualTo: 'activo')
+          .limit(1)
+          .get();
+
+      if (cicloActivoSnapshot.docs.isNotEmpty) {
+        final cicloRef = cicloActivoSnapshot.docs.first.reference;
+
+        batch.update(cicloRef, {
+          'estado': 'cerrado_final',
+          'cierreFinalId': cierreRef.id,
+          'cerradoEn': FieldValue.serverTimestamp(),
+          'cerradoPor': widget.adminUid,
+        });
+      }
+
+      await batch.commit();
+
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje =
+            'Cierre final confirmado correctamente. Total entregado: ${formatoDinero(totalEntregadoActual)}.';
+        simulacionFuture = calcularSimulacion();
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje = 'Error al confirmar cierre final: $e';
+      });
+    }
+  }
+
+  Widget mensajeCierre() {
+    if (mensaje == null) {
+      return const SizedBox.shrink();
+    }
+
+    final esError = mensaje!.contains('Error') || mensaje!.contains('No se');
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: AppEstilos.cajaMensaje(context, exito: !esError),
+      child: Text(mensaje!, style: AppEstilos.textoNormal(context)),
+    );
+  }
+
+  Widget tarjetaResumenCierre(Map<String, dynamic> simulacion) {
+    final totalDisponible =
+        (simulacion['totalDisponibleInicial'] as num?)?.toDouble() ?? 0;
+    final totalEntregado =
+        (simulacion['totalEntregado'] as num?)?.toDouble() ?? 0;
+    final totalSobrante =
+        (simulacion['totalSobrante'] as num?)?.toDouble() ?? 0;
+
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Colors.amber.withOpacity(0.18),
+              child: Icon(
+                Icons.emoji_events,
+                color: Colors.amber.shade700,
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Cierre final por ranking',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Simula la distribución del fondo según puntos y días participados.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Fondo disponible: ${formatoDinero(totalDisponible)}',
+                    style: AppEstilos.textoNormal(context),
+                  ),
+                  Text(
+                    'Total a entregar: ${formatoDinero(totalEntregado)}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                  ),
+                  Text(
+                    'Fondo sobrante: ${formatoDinero(totalSobrante)}',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaPremioFinal(Map<String, dynamic> premio) {
+    final nombre = premio['usuarioNombre']?.toString() ?? 'Usuario';
+    final rol = premio['rol']?.toString() ?? 'jugador';
+    final posicion = (premio['posicionRanking'] as num?)?.toInt() ?? 0;
+    final puntos = (premio['puntos'] as num?)?.toInt() ?? 0;
+    final monto = (premio['montoPremio'] as num?)?.toDouble() ?? 0;
+
+    final dias = premio['diasIncluidos'];
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: Colors.amber.withOpacity(0.18),
+                  child: Text(
+                    posicion == 1 ? '🥇' : '#$posicion',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    nombre,
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                ),
+                Text(
+                  formatoDinero(monto),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: AppEstilos.verdePrincipal(context),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '${textoRolCierre(rol)} • $puntos pts',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 12),
+            if (dias is List && dias.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: dias.map((dia) {
+                  if (dia is! Map) {
+                    return const SizedBox.shrink();
+                  }
+
+                  final fecha = dia['fecha']?.toString() ?? '';
+                  final montoAsignado =
+                      (dia['montoAsignado'] as num?)?.toDouble() ?? 0;
+
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppEstilos.tarjetaSuave(context),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AppEstilos.verdePrincipal(
+                          context,
+                        ).withOpacity(0.25),
+                      ),
+                    ),
+                    child: Text(
+                      '$fecha • ${formatoDinero(montoAsignado)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppEstilos.verdePrincipal(context),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaSobrantes(Map<String, dynamic> simulacion) {
+    final sobrantes = simulacion['fondosSobrantes'];
+
+    if (sobrantes is! List || sobrantes.isEmpty) {
+      return Card(
+        color: AppEstilos.tarjetaSuave(context),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            'No quedaría fondo sobrante después del cierre.',
+            style: AppEstilos.textoNormal(context),
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      color: AppEstilos.tarjetaAdvertencia(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Fondos que quedarían sobrantes',
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Estos días no pudieron ser reclamados por ningún jugador elegible según el ranking.',
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+            const SizedBox(height: 12),
+            ...sobrantes.map((fondo) {
+              if (fondo is! Map) {
+                return const SizedBox.shrink();
+              }
+
+              final fecha = fondo['fecha']?.toString() ?? '';
+              final monto = (fondo['montoDisponible'] as num?)?.toDouble() ?? 0;
+
+              return Text(
+                '$fecha: ${formatoDinero(monto)}',
+                style: AppEstilos.textoNormal(context),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaRankingUsado(Map<String, dynamic> simulacion) {
+    final ranking = simulacion['rankingUsado'];
+
+    if (ranking is! List || ranking.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ranking usado para el cierre',
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 12),
+            ...ranking.map((usuario) {
+              if (usuario is! Map) {
+                return const SizedBox.shrink();
+              }
+
+              final nombre = usuario['nombre']?.toString() ?? 'Usuario';
+              final rol = usuario['rol']?.toString() ?? 'jugador';
+              final puntos = (usuario['puntos'] as num?)?.toInt() ?? 0;
+              final posicion =
+                  (usuario['posicionRanking'] as num?)?.toInt() ?? 0;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 42,
+                      child: Text(
+                        '#$posicion',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppEstilos.verdePrincipal(context),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '$nombre • ${textoRolCierre(rol)}',
+                        style: AppEstilos.textoNormal(context),
+                      ),
+                    ),
+                    Text(
+                      '$puntos pts',
+                      style: AppEstilos.textoSecundarioStyle(context),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppEstilos.fondo(context),
+      appBar: AppBar(
+        title: const Text('Cierre final'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar simulación',
+            onPressed: procesando ? null : refrescarSimulacion,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: simulacionFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Error al calcular cierre final:\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
+                ),
+              ),
+            );
+          }
+
+          final simulacion = snapshot.data ?? {};
+          final premios = simulacion['premiosCalculados'];
+
+          final totalEntregado =
+              (simulacion['totalEntregado'] as num?)?.toDouble() ?? 0;
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  tarjetaResumenCierre(simulacion),
+
+                  if (mensaje != null) ...[
+                    const SizedBox(height: 16),
+                    mensajeCierre(),
+                  ],
+
+                  if (procesando) ...[
+                    const SizedBox(height: 16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+
+                  const SizedBox(height: 20),
+                  Text(
+                    'Distribución calculada',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 10),
+
+                  if (premios is! List || premios.isEmpty)
+                    Card(
+                      color: AppEstilos.tarjeta(context),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Text(
+                          'No hay premios finales para entregar con los datos actuales.',
+                          style: AppEstilos.textoSecundarioStyle(context),
+                        ),
+                      ),
+                    )
+                  else
+                    ...premios.map((premio) {
+                      if (premio is! Map<String, dynamic>) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return tarjetaPremioFinal(premio);
+                    }),
+
+                  const SizedBox(height: 16),
+                  tarjetaSobrantes(simulacion),
+
+                  const SizedBox(height: 16),
+                  tarjetaRankingUsado(simulacion),
+
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: procesando || totalEntregado <= 0
+                          ? null
+                          : () => confirmarCierreFinal(simulacion),
+                      icon: const Icon(Icons.emoji_events),
+                      label: const Text('Confirmar cierre final'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+                  Text(
+                    'Revisa la simulación antes de confirmar. Una vez confirmado, los fondos usados quedarán marcados como reclamados.',
+                    textAlign: TextAlign.center,
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class HerramientasDesarrolladorPage extends StatefulWidget {
   final String uid;
 
@@ -7504,6 +8519,220 @@ class _HerramientasDesarrolladorPageState
     );
   }
 
+  Future<bool> confirmarEliminacionPersonalizada({
+    required String titulo,
+    required String mensaje,
+  }) async {
+    final confirmar = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(titulo),
+          content: Text(mensaje),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Eliminar'),
+            ),
+          ],
+        );
+      },
+    );
+
+    return confirmar == true;
+  }
+
+  Future<void> eliminarDocumentosColeccion(String coleccion) async {
+    final firestore = FirebaseFirestore.instance;
+
+    while (true) {
+      final snapshot = await firestore.collection(coleccion).limit(400).get();
+
+      if (snapshot.docs.isEmpty) {
+        break;
+      }
+
+      final batch = firestore.batch();
+
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+
+      await batch.commit();
+    }
+  }
+
+  Future<void> eliminarRegistrosPremiosEntregados() async {
+    final confirmar = await confirmarEliminacionPersonalizada(
+      titulo: 'Eliminar premios entregados',
+      mensaje:
+          '¿Estás seguro de que quieres eliminar todos los registros de premios entregados?\n\n'
+          'Se borrarán cierres finales, premios finales, repartos registrados y se devolverá el fondo disponible a cada día.\n\n'
+          'Esta acción es irreversible.',
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
+    setState(() {
+      procesando = true;
+      mensaje = null;
+    });
+
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      await eliminarDocumentosColeccion('premios_finales');
+      await eliminarDocumentosColeccion('cierres_finales');
+
+      final usuariosSnapshot = await firestore.collection('usuarios').get();
+
+      for (var i = 0; i < usuariosSnapshot.docs.length; i += 400) {
+        final batch = firestore.batch();
+        final grupo = usuariosSnapshot.docs.skip(i).take(400);
+
+        for (final doc in grupo) {
+          batch.update(doc.reference, {
+            'totalPremiosGanados': 0,
+            'actualizadoEn': FieldValue.serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+      }
+
+      final fondosSnapshot = await firestore.collection('fondos_dia').get();
+
+      for (var i = 0; i < fondosSnapshot.docs.length; i += 400) {
+        final batch = firestore.batch();
+        final grupo = fondosSnapshot.docs.skip(i).take(400);
+
+        for (final doc in grupo) {
+          final data = doc.data();
+
+          final montoTotal = (data['montoTotal'] as num?)?.toDouble() ?? 0;
+
+          batch.update(doc.reference, {
+            'montoDisponible': montoTotal,
+            'repartos': [],
+            'estado': montoTotal > 0 ? 'disponible' : 'sin_fondo',
+            'reclamadoPorCierreFinal': false,
+            'cierreFinalId': FieldValue.delete(),
+            'actualizadoEn': FieldValue.serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+      }
+
+      final resultadosSnapshot = await firestore.collection('resultados').get();
+
+      for (var i = 0; i < resultadosSnapshot.docs.length; i += 400) {
+        final batch = firestore.batch();
+        final grupo = resultadosSnapshot.docs.skip(i).take(400);
+
+        for (final doc in grupo) {
+          batch.update(doc.reference, {
+            'premioEntregado': false,
+            'premioEntregadoEn': FieldValue.delete(),
+            'premioEntregadoPor': FieldValue.delete(),
+            'premiosCalculados': FieldValue.delete(),
+            'montoPremioTotalCalculado': 0,
+            'montoNoRepartido': FieldValue.delete(),
+            'cierreFinalId': FieldValue.delete(),
+            'actualizadoEn': FieldValue.serverTimestamp(),
+          });
+        }
+
+        await batch.commit();
+      }
+
+      final ciclosSnapshot = await firestore.collection('ciclos').get();
+
+      for (var i = 0; i < ciclosSnapshot.docs.length; i += 400) {
+        final batch = firestore.batch();
+        final grupo = ciclosSnapshot.docs.skip(i).take(400);
+
+        for (final doc in grupo) {
+          final data = doc.data();
+
+          if (data['estado'] == 'cerrado_final') {
+            batch.update(doc.reference, {
+              'estado': 'activo',
+              'cierreFinalId': FieldValue.delete(),
+              'cerradoEn': FieldValue.delete(),
+              'cerradoPor': FieldValue.delete(),
+              'actualizadoEn': FieldValue.serverTimestamp(),
+            });
+          }
+        }
+
+        await batch.commit();
+      }
+
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje =
+            'Premios eliminados correctamente. El fondo de cada día fue restaurado como disponible.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje = 'Error al eliminar premios entregados: $e';
+      });
+    }
+  }
+
+  Future<void> eliminarPartidosDelDiaSeleccionados() async {
+    final confirmar = await confirmarEliminacionPersonalizada(
+      titulo: 'Eliminar partidos seleccionados',
+      mensaje:
+          '¿Estás seguro de que quieres eliminar todos los partidos del día seleccionados por el administrador?\n\n'
+          'Esto borrará los documentos de dias_pronostico, pero NO eliminará el calendario maestro de partidos.\n\n'
+          'Esta acción es irreversible.',
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
+    setState(() {
+      procesando = true;
+      mensaje = null;
+    });
+
+    try {
+      await eliminarDocumentosColeccion('dias_pronostico');
+
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje = 'Partidos del día seleccionados eliminados correctamente.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        procesando = false;
+        mensaje = 'Error al eliminar partidos seleccionados: $e';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -7572,6 +8801,25 @@ class _HerramientasDesarrolladorPageState
                   descripcion:
                       'Borra pronósticos y participaciones, pero conserva los abonos registrados.',
                   onTap: eliminarPronosticosDeUsuarios,
+                ),
+                const SizedBox(height: 12),
+
+                tarjetaAccionPeligro(
+                  icono: Icons.emoji_events,
+                  titulo: 'Eliminar registros de premios entregados',
+                  descripcion:
+                      'Borra premios finales, cierres finales y reinicia el total de premios ganados.',
+                  onTap: eliminarRegistrosPremiosEntregados,
+                ),
+
+                const SizedBox(height: 12),
+
+                tarjetaAccionPeligro(
+                  icono: Icons.event_busy,
+                  titulo: 'Eliminar partidos del día seleccionados',
+                  descripcion:
+                      'Borra las selecciones de partidos hechas por administrador, sin eliminar el calendario maestro.',
+                  onTap: eliminarPartidosDelDiaSeleccionados,
                 ),
 
                 const SizedBox(height: 20),
@@ -9431,6 +10679,293 @@ class _RegistrarAbonoPageState extends State<RegistrarAbonoPage> {
   }
 }
 
+class PremiosCobradosPage extends StatelessWidget {
+  const PremiosCobradosPage({super.key});
+
+  bool usuarioVisible(Map<String, dynamic> data) {
+    final rol = data['rol']?.toString() ?? 'jugador';
+    final activo = data['activo'] == true;
+
+    return activo && (rol == 'jugador' || rol == 'administrador');
+  }
+
+  String textoRol(String rol) {
+    switch (rol) {
+      case 'administrador':
+        return 'Administrador';
+      case 'jugador':
+        return 'Jugador';
+      default:
+        return rol;
+    }
+  }
+
+  double obtenerPremios(Map<String, dynamic> data) {
+    return (data['totalPremiosGanados'] as num?)?.toDouble() ?? 0;
+  }
+
+  double calcularTotalPremios(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> usuarios,
+  ) {
+    double total = 0;
+
+    for (final doc in usuarios) {
+      total += obtenerPremios(doc.data());
+    }
+
+    return total;
+  }
+
+  Widget tarjetaResumenPremios({
+    required BuildContext context,
+    required double totalPremios,
+    required int totalParticipantes,
+  }) {
+    return Card(
+      color: AppEstilos.tarjetaSuave(context),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Colors.amber.withOpacity(0.18),
+              child: Icon(
+                Icons.payments,
+                color: Colors.amber.shade700,
+                size: 30,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Premios cobrados',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Resumen del dinero ganado por jugadores y administradores.',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    formatoDinero(totalPremios),
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.verdePrincipal(context),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$totalParticipantes participante(s)',
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaUsuarioPremio({
+    required BuildContext context,
+    required int posicion,
+    required Map<String, dynamic> data,
+  }) {
+    final nombre = data['nombre']?.toString() ?? 'Usuario';
+    final username = data['username']?.toString() ?? '';
+    final rol = data['rol']?.toString() ?? 'jugador';
+    final premios = obtenerPremios(data);
+
+    Color color = AppEstilos.verdePrincipal(context);
+
+    if (posicion == 1 && premios > 0) {
+      color = Colors.amber.shade700;
+    } else if (premios <= 0) {
+      color = AppEstilos.textoSecundario(context);
+    }
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: color.withOpacity(0.16),
+              child: Icon(
+                premios > 0 ? Icons.emoji_events : Icons.person,
+                color: color,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppEstilos.textoPrincipal(context),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${textoRol(rol)}${username.isNotEmpty ? ' • @$username' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppEstilos.textoSecundarioStyle(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              formatoDinero(premios),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: premios > 0
+                    ? AppEstilos.verdePrincipal(context)
+                    : AppEstilos.textoSecundario(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget tarjetaSinPremios(BuildContext context) {
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Icon(
+              Icons.payments,
+              size: 48,
+              color: AppEstilos.textoSecundario(context),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Todavía no hay premios cobrados.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.tituloTarjeta(context),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Cuando se confirmen premios diarios o cierres finales, aparecerán aquí.',
+              textAlign: TextAlign.center,
+              style: AppEstilos.textoSecundarioStyle(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppEstilos.fondo(context),
+      appBar: AppBar(title: const Text('Premios cobrados')),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('usuarios').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Error al cargar premios cobrados:\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: AppEstilos.textoNormal(context),
+                ),
+              ),
+            );
+          }
+
+          final usuarios = (snapshot.data?.docs ?? []).where((doc) {
+            return usuarioVisible(doc.data());
+          }).toList();
+
+          usuarios.sort((a, b) {
+            final premiosA = obtenerPremios(a.data());
+            final premiosB = obtenerPremios(b.data());
+
+            final comparacionPremios = premiosB.compareTo(premiosA);
+
+            if (comparacionPremios != 0) {
+              return comparacionPremios;
+            }
+
+            final nombreA = a.data()['nombre']?.toString().toLowerCase() ?? '';
+            final nombreB = b.data()['nombre']?.toString().toLowerCase() ?? '';
+
+            return nombreA.compareTo(nombreB);
+          });
+
+          final totalPremios = calcularTotalPremios(usuarios);
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  tarjetaResumenPremios(
+                    context: context,
+                    totalPremios: totalPremios,
+                    totalParticipantes: usuarios.length,
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Participantes',
+                    style: AppEstilos.tituloTarjeta(context),
+                  ),
+                  const SizedBox(height: 10),
+                  if (usuarios.isEmpty || totalPremios <= 0)
+                    tarjetaSinPremios(context)
+                  else
+                    ...usuarios.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final doc = entry.value;
+
+                      return tarjetaUsuarioPremio(
+                        context: context,
+                        posicion: index + 1,
+                        data: doc.data(),
+                      );
+                    }),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class FondoAcumuladoPage extends StatefulWidget {
   const FondoAcumuladoPage({super.key});
 
@@ -9439,39 +10974,11 @@ class FondoAcumuladoPage extends StatefulWidget {
 }
 
 class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
-  final desdeController = TextEditingController();
-  final hastaController = TextEditingController();
+  final Set<String> fechasSeleccionadasFondo = <String>{};
 
   @override
   void dispose() {
-    desdeController.dispose();
-    hastaController.dispose();
     super.dispose();
-  }
-
-  bool fechaDentroDelFiltro(String fecha) {
-    final desde = desdeController.text.trim();
-    final hasta = hastaController.text.trim();
-
-    if (desde.isNotEmpty && fecha.compareTo(desde) < 0) {
-      return false;
-    }
-
-    if (hasta.isNotEmpty && fecha.compareTo(hasta) > 0) {
-      return false;
-    }
-
-    return true;
-  }
-
-  List<QueryDocumentSnapshot<Map<String, dynamic>>> filtrarFondos(
-    List<QueryDocumentSnapshot<Map<String, dynamic>>> fondos,
-  ) {
-    return fondos.where((doc) {
-      final data = doc.data();
-      final fecha = data['fecha']?.toString() ?? doc.id;
-      return fechaDentroDelFiltro(fecha);
-    }).toList();
   }
 
   String participantesTexto(dynamic participantes) {
@@ -9547,24 +11054,6 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
     }
 
     return 'Disponible';
-  }
-
-  Widget campoFecha({
-    required TextEditingController controller,
-    required String label,
-  }) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: 'YYYY-MM-DD',
-        border: const OutlineInputBorder(),
-        prefixIcon: const Icon(Icons.calendar_month),
-      ),
-      onChanged: (_) {
-        setState(() {});
-      },
-    );
   }
 
   Widget tarjetaFondoDia(
@@ -9692,6 +11181,231 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
     );
   }
 
+  List<String> obtenerFechasDisponiblesFondo(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> fondos,
+  ) {
+    final fechas = fondos
+        .map((doc) {
+          final data = doc.data();
+          return data['fecha']?.toString() ?? doc.id;
+        })
+        .where((fecha) {
+          return fecha.trim().isNotEmpty;
+        })
+        .toSet()
+        .toList();
+
+    fechas.sort((a, b) => b.compareTo(a));
+
+    return fechas;
+  }
+
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> filtrarFondosPorFechas(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> fondos,
+  ) {
+    if (fechasSeleccionadasFondo.isEmpty) {
+      return fondos;
+    }
+
+    return fondos.where((doc) {
+      final data = doc.data();
+      final fecha = data['fecha']?.toString() ?? doc.id;
+
+      return fechasSeleccionadasFondo.contains(fecha);
+    }).toList();
+  }
+
+  Future<void> abrirSelectorFechasFondo(List<String> fechasDisponibles) async {
+    if (fechasDisponibles.isEmpty) {
+      return;
+    }
+
+    final seleccionTemporal = Set<String>.from(fechasSeleccionadasFondo);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final alto = MediaQuery.of(sheetContext).size.height * 0.72;
+
+            return SafeArea(
+              child: SizedBox(
+                height: alto,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Filtrar días',
+                              style: AppEstilos.tituloTarjeta(context),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              Navigator.pop(sheetContext);
+                            },
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Selecciona uno o varios días para consultar el fondo acumulado.',
+                        style: AppEstilos.textoSecundarioStyle(context),
+                      ),
+                      const SizedBox(height: 16),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: fechasDisponibles.map((fecha) {
+                              final seleccionado = seleccionTemporal.contains(
+                                fecha,
+                              );
+
+                              return FilterChip(
+                                label: Text(fecha),
+                                selected: seleccionado,
+                                onSelected: (valor) {
+                                  setModalState(() {
+                                    if (valor) {
+                                      seleccionTemporal.add(fecha);
+                                    } else {
+                                      seleccionTemporal.remove(fecha);
+                                    }
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                setModalState(() {
+                                  seleccionTemporal.clear();
+                                });
+                              },
+                              icon: const Icon(Icons.cleaning_services),
+                              label: const Text('Limpiar'),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                setState(() {
+                                  fechasSeleccionadasFondo.clear();
+                                  fechasSeleccionadasFondo.addAll(
+                                    seleccionTemporal,
+                                  );
+                                });
+
+                                Navigator.pop(sheetContext);
+                              },
+                              icon: const Icon(Icons.check),
+                              label: const Text('Aplicar'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget tarjetaFiltrosFondo(List<String> fechasDisponibles) {
+    final hayFiltros = fechasSeleccionadasFondo.isNotEmpty;
+
+    final textoBoton = hayFiltros
+        ? '${fechasSeleccionadasFondo.length} día(s) seleccionado(s)'
+        : 'Todos los días';
+
+    return Card(
+      color: AppEstilos.tarjeta(context),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Filtros',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppEstilos.textoPrincipal(context),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: fechasDisponibles.isEmpty
+                        ? null
+                        : () => abrirSelectorFechasFondo(fechasDisponibles),
+                    icon: const Icon(Icons.filter_alt),
+                    label: Text(textoBoton),
+                  ),
+                ),
+                if (hayFiltros)
+                  TextButton.icon(
+                    onPressed: () {
+                      setState(() {
+                        fechasSeleccionadasFondo.clear();
+                      });
+                    },
+                    icon: const Icon(Icons.close),
+                    label: const Text('Limpiar filtros'),
+                  ),
+              ],
+            ),
+            if (hayFiltros) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final fecha
+                      in (fechasSeleccionadasFondo.toList()
+                        ..sort((a, b) => b.compareTo(a))))
+                    InputChip(
+                      label: Text(fecha),
+                      onDeleted: () {
+                        setState(() {
+                          fechasSeleccionadasFondo.remove(fecha);
+                        });
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -9721,7 +11435,10 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
           }
 
           final fondos = snapshot.data?.docs ?? [];
-          final fondosFiltrados = filtrarFondos(fondos);
+
+          final fechasDisponibles = obtenerFechasDisponiblesFondo(fondos);
+          final fondosFiltrados = filtrarFondosPorFechas(fondos);
+          //final fondosFiltrados = filtrarFondos(fondos);
 
           final totalDisponible = calcularTotalDisponible(fondosFiltrados);
           final totalHistorico = calcularTotalHistorico(fondosFiltrados);
@@ -9793,29 +11510,9 @@ class _FondoAcumuladoPageState extends State<FondoAcumuladoPage> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Column(
-                      children: [
-                        SelectorFechaNavegable(
-                          controller: desdeController,
-                          label: 'Desde',
-                          permitirLimpiar: true,
-                          onFechaCambiada: (_) {
-                            setState(() {});
-                          },
-                        ),
-                        const SizedBox(height: 12),
-                        SelectorFechaNavegable(
-                          controller: hastaController,
-                          label: 'Hasta',
-                          permitirLimpiar: true,
-                          onFechaCambiada: (_) {
-                            setState(() {});
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
+                    tarjetaFiltrosFondo(fechasDisponibles),
+                    const SizedBox(height: 14),
                     Expanded(
                       child: fondosFiltrados.isEmpty
                           ? Center(
