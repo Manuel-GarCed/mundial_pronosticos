@@ -895,77 +895,95 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final verde = AppEstilos.verdePrincipal(context);
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: AppEstilos.fondo(context),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Card(
-              elevation: 4,
+              color: AppEstilos.tarjeta(context),
+              elevation: AppEstilos.esOscuro(context) ? 8 : 4,
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.sports_soccer,
                       size: 64,
-                      color: Colors.green,
+                      color: verde,
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
+                    const SizedBox(height: 18),
+                    Text(
                       'Mundial Pronósticos 2026',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
+                        color: AppEstilos.textoPrincipal(context),
                       ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Inicia sesión con la cuenta asignada',
                       textAlign: TextAlign.center,
+                      style: AppEstilos.textoNormal(context),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 26),
+
                     TextField(
                       controller: usernameController,
                       keyboardType: TextInputType.text,
                       decoration: const InputDecoration(
                         labelText: 'Usuario o correo',
-                        border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.account_circle),
                       ),
                     ),
+
                     const SizedBox(height: 16),
+
                     TextField(
                       controller: passwordController,
                       obscureText: true,
                       decoration: const InputDecoration(
                         labelText: 'Contraseña',
-                        border: OutlineInputBorder(),
                         prefixIcon: Icon(Icons.lock),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    if (error != null)
+
+                    if (error != null) ...[
+                      const SizedBox(height: 16),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppEstilos.esOscuro(context)
+                              ? const Color(0xFF2A1515)
+                              : Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: Colors.redAccent.withOpacity(0.35),
+                          ),
                         ),
                         child: Text(
                           error!,
-                          style: const TextStyle(color: Colors.red),
+                          style: const TextStyle(
+                            color: Colors.redAccent,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    const SizedBox(height: 16),
+                    ],
+
+                    const SizedBox(height: 24),
+
                     SizedBox(
                       width: double.infinity,
-                      height: 48,
+                      height: 52,
                       child: FilledButton(
                         onPressed: cargando ? null : iniciarSesion,
                         child: cargando
@@ -2874,6 +2892,8 @@ class PronosticoDelDiaPage extends StatefulWidget {
 
 class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
   Timer? temporizadorContador;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+  suscripcionDiaPronostico;
   final fechaController = TextEditingController(
     text: fechaDefaultMundialTexto(),
   );
@@ -2896,17 +2916,22 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     super.initState();
 
     datosDiaFuture = cargarDatosDelDia();
+    escucharCambiosDelDiaPronostico();
 
     temporizadorContador = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) {
-        setState(() {});
-      }
+      if (!mounted) return;
+
+      setState(() {
+        // Esto actualiza el contador y desactiva botones/campos
+        // automáticamente cuando el tiempo llega a 0.
+      });
     });
   }
 
   @override
   void dispose() {
     temporizadorContador?.cancel();
+    suscripcionDiaPronostico?.cancel();
 
     fechaController.dispose();
     p1LocalController.dispose();
@@ -2915,6 +2940,46 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
     p2VisitanteController.dispose();
 
     super.dispose();
+  }
+
+  void escucharCambiosDelDiaPronostico() {
+    final fecha = fechaController.text.trim();
+
+    suscripcionDiaPronostico?.cancel();
+
+    if (fecha.isEmpty) {
+      return;
+    }
+
+    suscripcionDiaPronostico = FirebaseFirestore.instance
+        .collection('dias_pronostico')
+        .doc(fecha)
+        .snapshots()
+        .listen((snapshot) {
+          if (!mounted) return;
+
+          final data = snapshot.data();
+
+          final estado = data?['estado']?.toString() ?? 'abierto';
+          final resultadoRegistrado = data?['resultadoRegistrado'] == true;
+
+          final debeBloquear = estado != 'abierto' || resultadoRegistrado;
+
+          setState(() {
+            datosDiaFuture = cargarDatosDelDia();
+
+            if (debeBloquear) {
+              formularioPronosticoBloqueado = true;
+
+              if (mensaje == null ||
+                  mensaje!.contains('editar') ||
+                  mensaje!.contains('guardar')) {
+                mensaje =
+                    'Los resultados reales de este día ya fueron registrados. Ya no se puede modificar el pronóstico.';
+              }
+            }
+          });
+        });
   }
 
   Future<DatosDiaPronostico?> cargarDatosDelDia() async {
@@ -3119,6 +3184,8 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
           .collection('pronosticos')
           .doc(pronosticoId);
       final fondoDiaRef = firestore.collection('fondos_dia').doc(fecha);
+      final diaRef = firestore.collection('dias_pronostico').doc(fecha);
+      final resultadoRef = firestore.collection('resultados').doc(fecha);
       final participacionRef = firestore
           .collection('participaciones')
           .doc(participacionId);
@@ -3130,6 +3197,26 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
       await firestore.runTransaction((transaction) async {
         final usuarioDoc = await transaction.get(usuarioRef);
         final pronosticoExistente = await transaction.get(pronosticoRef);
+
+        final diaDoc = await transaction.get(diaRef);
+        final resultadoDoc = await transaction.get(resultadoRef);
+
+        if (!diaDoc.exists) {
+          mensajeBloqueo = 'No se encontró la configuración del día.';
+          return;
+        }
+
+        final diaData = diaDoc.data() ?? {};
+        final estadoDia = diaData['estado']?.toString() ?? 'abierto';
+        final resultadoRegistrado = diaData['resultadoRegistrado'] == true;
+
+        if (estadoDia != 'abierto' ||
+            resultadoRegistrado ||
+            resultadoDoc.exists) {
+          mensajeBloqueo =
+              'Los resultados reales de este día ya fueron registrados. Ya no se puede registrar ni modificar el pronóstico.';
+          return;
+        }
 
         if (!usuarioDoc.exists) {
           mensajeBloqueo = 'No se encontró tu usuario en la base de datos.';
@@ -3495,6 +3582,8 @@ class _PronosticoDelDiaPageState extends State<PronosticoDelDiaPage> {
 
                   datosDiaFuture = cargarDatosDelDia();
                 });
+
+                escucharCambiosDelDiaPronostico();
               },
             ),
           ],
@@ -4923,7 +5012,13 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
       setState(() {
         existeResultadoActual = true;
         formularioResultadoBloqueado = true;
-        mensaje = null;
+
+        if (data['cicloCerrado'] == true) {
+          mensaje =
+              'Este resultado pertenece a un ciclo cerrado. No se puede modificar.';
+        } else {
+          mensaje = null;
+        }
       });
     });
   }
@@ -4951,7 +5046,35 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
     });
   }
 
-  void activarEdicionResultado() {
+  Future<void> activarEdicionResultado() async {
+    final fecha = fechaController.text.trim();
+
+    if (fecha.isEmpty) {
+      setState(() {
+        mensaje = 'Selecciona una fecha válida.';
+      });
+      return;
+    }
+
+    final resultadoDoc = await FirebaseFirestore.instance
+        .collection('resultados')
+        .doc(fecha)
+        .get();
+
+    if (resultadoDoc.exists) {
+      final data = resultadoDoc.data() ?? {};
+      final cicloCerrado = data['cicloCerrado'] == true;
+
+      if (cicloCerrado) {
+        setState(() {
+          formularioResultadoBloqueado = true;
+          mensaje =
+              'Este resultado pertenece a un ciclo cerrado. No se puede modificar.';
+        });
+        return;
+      }
+    }
+
     setState(() {
       formularioResultadoBloqueado = false;
       mensaje =
@@ -5060,12 +5183,17 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
 
         int puntosGanados = 0;
 
+        if (acertoPartido1) {
+          puntosGanados++;
+        }
+
+        if (acertoPartido2) {
+          puntosGanados++;
+        }
+
         if (acertoAmbos) {
-          puntosGanados = 0;
           ganadoresIds.add(usuarioId);
           ganadoresNombres.add(usuarioNombre);
-        } else if (acertoPartido1 || acertoPartido2) {
-          puntosGanados = 1;
         }
 
         final diferenciaPuntos = puntosGanados - puntosAnteriores;
@@ -5661,10 +5789,19 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
   ) async {
     final hayGanador = resultado['hayGanador'] == true;
     final cicloCerrado = resultado['cicloCerrado'] == true;
+    final premioEntregado = resultado['premioEntregado'] == true;
 
     if (!hayGanador) {
       setState(() {
-        mensaje = 'No se puede cerrar el ciclo porque no hubo ganador.';
+        mensaje = 'No se puede cerrar este premio porque no hubo ganador.';
+      });
+      return;
+    }
+
+    if (!premioEntregado) {
+      setState(() {
+        mensaje =
+            'Primero debes confirmar que el premio fue entregado antes de cerrar este ciclo.';
       });
       return;
     }
@@ -5686,10 +5823,32 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
       final fecha =
           resultado['fecha']?.toString() ?? fechaController.text.trim();
 
+      if (fecha.isEmpty) {
+        if (!mounted) return;
+
+        setState(() {
+          procesando = false;
+          mensaje = 'No se pudo identificar la fecha del resultado.';
+        });
+        return;
+      }
+
       final resultadoRef = firestore.collection('resultados').doc(fecha);
       final resultadoActualizado = await resultadoRef.get();
 
-      if (resultadoActualizado.data()?['cicloCerrado'] == true) {
+      if (!resultadoActualizado.exists) {
+        if (!mounted) return;
+
+        setState(() {
+          procesando = false;
+          mensaje = 'No se encontró el resultado registrado para esta fecha.';
+        });
+        return;
+      }
+
+      final resultadoData = resultadoActualizado.data() ?? {};
+
+      if (resultadoData['cicloCerrado'] == true) {
         if (!mounted) return;
 
         setState(() {
@@ -5699,12 +5858,25 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
         return;
       }
 
+      if (resultadoData['premioEntregado'] != true) {
+        if (!mounted) return;
+
+        setState(() {
+          procesando = false;
+          mensaje =
+              'Primero debes confirmar que el premio fue entregado antes de cerrar este ciclo.';
+        });
+        return;
+      }
+
       final cicloId =
+          resultadoData['cicloId']?.toString() ??
           resultado['cicloId']?.toString() ??
           await obtenerOCrearCicloActivo(fecha);
 
       final configRef = firestore.collection('configuracion').doc('juego');
       final configDoc = await configRef.get();
+
       final numeroActual =
           (configDoc.data()?['numeroCicloActual'] as num?)?.toInt() ?? 1;
 
@@ -5731,55 +5903,70 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
       tablaFinal.sort((a, b) {
         final puntosA = a['puntosFinales'] as int;
         final puntosB = b['puntosFinales'] as int;
-        return puntosB.compareTo(puntosA);
+
+        final comparacionPuntos = puntosB.compareTo(puntosA);
+
+        if (comparacionPuntos != 0) {
+          return comparacionPuntos;
+        }
+
+        final nombreA = a['nombre'].toString().toLowerCase();
+        final nombreB = b['nombre'].toString().toLowerCase();
+
+        return nombreA.compareTo(nombreB);
       });
 
-      final ganadoresIds = List<String>.from(resultado['ganadoresIds'] ?? []);
+      final ganadoresIds = List<String>.from(
+        resultadoData['ganadoresIds'] ?? resultado['ganadoresIds'] ?? [],
+      );
+
       final ganadoresNombres = List<String>.from(
-        resultado['ganadoresNombres'] ?? [],
+        resultadoData['ganadoresNombres'] ??
+            resultado['ganadoresNombres'] ??
+            [],
       );
 
       final batch = firestore.batch();
 
-      batch.update(firestore.collection('ciclos').doc(cicloId), {
+      batch.set(firestore.collection('ciclos').doc(cicloId), {
+        'cicloId': cicloId,
         'estado': 'cerrado',
         'fechaFin': fecha,
-        'motivoCierre': 'ganador_doble',
+        'motivoCierre': 'premio_entregado',
         'ganadoresIds': ganadoresIds,
         'ganadoresNombres': ganadoresNombres,
         'tablaFinal': tablaFinal,
         'cerradoPor': widget.adminUid,
         'cerradoEn': FieldValue.serverTimestamp(),
-      });
+        'actualizadoEn': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      batch.set(resultadoRef, {
+        'cicloCerrado': true,
+        'cicloCerradoPor': widget.adminUid,
+        'cicloCerradoEn': FieldValue.serverTimestamp(),
+        'actualizadoEn': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
 
       batch.set(firestore.collection('ciclos').doc(nuevoCicloId), {
         'cicloId': nuevoCicloId,
         'numero': nuevoNumero,
         'estado': 'activo',
         'fechaInicio': fecha,
-        'fechaFin': null,
-        'motivoCierre': null,
-        'ganadoresIds': [],
-        'ganadoresNombres': [],
+        'creadoPor': widget.adminUid,
         'creadoEn': FieldValue.serverTimestamp(),
-      });
+      }, SetOptions(merge: true));
 
       batch.set(configRef, {
-        'cicloActivoId': nuevoCicloId,
         'numeroCicloActual': nuevoNumero,
+        'cicloActivoId': nuevoCicloId,
+        'actualizadoPor': widget.adminUid,
         'actualizadoEn': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
 
-      batch.update(resultadoRef, {
-        'cicloCerrado': true,
-        'cicloCerradoPor': widget.adminUid,
-        'cicloCerradoEn': FieldValue.serverTimestamp(),
-        'nuevoCicloId': nuevoCicloId,
-      });
-
-      for (final usuarioDoc in usuariosSnapshot.docs) {
-        batch.update(usuarioDoc.reference, {'puntosActuales': 0});
-      }
+      // IMPORTANTE:
+      // Ya no se reinician puntosActuales.
+      // El ranking permanece acumulado desde el día 1.
 
       await batch.commit();
 
@@ -5789,13 +5976,12 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
         procesando = false;
         mensaje =
             'Ciclo cerrado correctamente.\n\n'
-            'Ciclo cerrado: $cicloId\n'
-            'Nuevo ciclo activo: $nuevoCicloId\n'
-            'Los puntos actuales fueron reiniciados a 0.';
+            'El premio quedó cerrado y se creó un nuevo ciclo para próximos acumulados.\n\n'
+            'Los puntos del ranking NO fueron reiniciados.';
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Ciclo cerrado y puntos reiniciados')),
+        const SnackBar(content: Text('Ciclo cerrado sin reiniciar puntos')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -5991,8 +6177,8 @@ class _RegistrarResultadosPageState extends State<RegistrarResultadosPage> {
                       onPressed: procesando
                           ? null
                           : () => cerrarCicloYReiniciarPuntos(data),
-                      icon: const Icon(Icons.restart_alt),
-                      label: const Text('Cerrar ciclo y reiniciar puntos'),
+                      icon: const Icon(Icons.lock),
+                      label: const Text('Cerrar premio del ciclo'),
                     ),
                   ),
                 ],
@@ -6816,7 +7002,7 @@ class HistoricoDetallePage extends StatelessWidget {
     String estadoTexto = 'No acertó marcador exacto';
 
     if (acertoAmbos) {
-      estadoTexto = '🏆 Acertó ambos partidos';
+      estadoTexto = '🏆 Acertó ambos partidos • Sumó 2 puntos';
     } else if (acertoPartido1 || acertoPartido2) {
       estadoTexto = 'Sumó 1 punto';
     }
