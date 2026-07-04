@@ -615,6 +615,10 @@ class AuthWrapper extends StatelessWidget {
               return const PantallaCarga();
             }
 
+            if (userSnapshot.hasError) {
+              return ErrorFirestorePage(mensaje: userSnapshot.error.toString());
+            }
+
             if (!userSnapshot.hasData || userSnapshot.data == null) {
               return UsuarioNoRegistradoPage(uid: user.uid);
             }
@@ -1071,7 +1075,7 @@ class _MainShellPageState extends State<MainShellPage> {
     ];
 
     return Scaffold(
-      body: IndexedStack(index: indiceActual, children: paginas),
+      body: paginas[indiceActual],
       bottomNavigationBar: NavigationBar(
         selectedIndex: indiceActual,
         onDestinationSelected: cambiarPestana,
@@ -1452,10 +1456,8 @@ class InicioDashboardPage extends StatelessWidget {
           final totalPremios =
               (usuarioData?['totalPremiosGanados'] as num?)?.toDouble() ?? 0;
 
-          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
-                .collection('fondos_dia')
-                .snapshots(),
+          return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            future: FirebaseFirestore.instance.collection('fondos_dia').get(),
             builder: (context, fondoSnapshot) {
               final fondos = fondoSnapshot.data?.docs ?? [];
               final fondoDisponible = calcularFondoDisponible(fondos);
@@ -2283,6 +2285,40 @@ class UsuarioNoRegistradoPage extends StatelessWidget {
   }
 }
 
+class ErrorFirestorePage extends StatelessWidget {
+  final String mensaje;
+
+  const ErrorFirestorePage({super.key, required this.mensaje});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Error de Firestore'),
+        actions: [
+          IconButton(
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+            },
+            icon: const Icon(Icons.logout),
+          ),
+        ],
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            'No se pudo leer la información del usuario.\n\n'
+            'Esto puede pasar por reglas de seguridad, conexión o configuración de Firebase.\n\n'
+            'Detalle:\n$mensaje',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class UsuarioInactivoPage extends StatelessWidget {
   const UsuarioInactivoPage({super.key});
 
@@ -2785,7 +2821,11 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
       backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Seleccionar partidos del día')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('partidos').snapshots(),
+        stream: FirebaseFirestore.instance
+            .collection('partidos')
+            .where('fecha', isEqualTo: fechaController.text.trim())
+            
+            .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -2804,9 +2844,17 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
             );
           }
 
-          final todosLosPartidos = snapshot.data?.docs ?? [];
-          final partidosDelDia = filtrarPartidosPorFecha(todosLosPartidos);
+          final partidosDelDia = snapshot.data?.docs ?? [];
 
+          partidosDelDia.sort((a, b) {
+            final numeroA = (a.data()['numeroPartido'] as num?)?.toInt() ?? 0;
+            final numeroB = (b.data()['numeroPartido'] as num?)?.toInt() ?? 0;
+
+            return numeroA.compareTo(numeroB);
+          });
+          /*
+          final partidosDelDia = filtrarPartidosPorFecha(todosLosPartidos);
+          */
           return Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 760),
@@ -4718,7 +4766,11 @@ class _TablaPosicionesPageState extends State<TablaPosicionesPage> {
       backgroundColor: AppEstilos.fondo(context),
       appBar: AppBar(title: const Text('Ranking')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('usuarios').snapshots(),
+        stream: FirebaseFirestore.instance
+            .collection('usuarios')
+            .where('activo', isEqualTo: true)
+            .orderBy('puntosActuales', descending: true)
+            .snapshots(),
         builder: (context, usuariosSnapshot) {
           if (usuariosSnapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -4730,11 +4782,11 @@ class _TablaPosicionesPageState extends State<TablaPosicionesPage> {
             );
           }
 
-          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: FirebaseFirestore.instance
+          return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            future: FirebaseFirestore.instance
                 .collection('resultados')
                 .orderBy('fecha', descending: true)
-                .snapshots(),
+                .get(),
             builder: (context, resultadosSnapshot) {
               if (resultadosSnapshot.hasError) {
                 return errorCargando(
@@ -4742,10 +4794,10 @@ class _TablaPosicionesPageState extends State<TablaPosicionesPage> {
                 );
               }
 
-              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance
+              return FutureBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                future: FirebaseFirestore.instance
                     .collection('pronosticos')
-                    .snapshots(),
+                    .get(),
                 builder: (context, pronosticosSnapshot) {
                   if (pronosticosSnapshot.hasError) {
                     return errorCargando(
