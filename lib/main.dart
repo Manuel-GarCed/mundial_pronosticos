@@ -912,11 +912,7 @@ class _LoginPageState extends State<LoginPage> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.sports_soccer,
-                      size: 64,
-                      color: verde,
-                    ),
+                    Icon(Icons.sports_soccer, size: 64, color: verde),
                     const SizedBox(height: 18),
                     Text(
                       'Mundial Pronósticos 2026',
@@ -2552,13 +2548,28 @@ class _SeleccionarPartidosPageState extends State<SeleccionarPartidosPage> {
 
     final filtrados = docs.where((doc) {
       final data = doc.data();
-      return data['fecha'] == fecha;
+
+      final fechaPartido = data['fecha']?.toString() ?? '';
+      final fechaSeleccion = data['fechaSeleccion']?.toString() ?? '';
+
+      final fechaParaSeleccion = fechaSeleccion.isNotEmpty
+          ? fechaSeleccion
+          : fechaPartido;
+
+      return fechaParaSeleccion == fecha;
     }).toList();
 
     filtrados.sort((a, b) {
-      final horaA = a.data()['hora']?.toString() ?? '';
-      final horaB = b.data()['hora']?.toString() ?? '';
-      return horaA.compareTo(horaB);
+      final dataA = a.data();
+      final dataB = b.data();
+
+      final fechaA = dataA['fecha']?.toString() ?? '';
+      final horaA = dataA['hora']?.toString() ?? '';
+
+      final fechaB = dataB['fecha']?.toString() ?? '';
+      final horaB = dataB['hora']?.toString() ?? '';
+
+      return '$fechaA $horaA'.compareTo('$fechaB $horaB');
     });
 
     return filtrados;

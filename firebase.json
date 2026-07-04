@@ -1,1 +1,37 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"mundial-pronosticos-2026","appId":"1:911139249192:android:788f5b58b1e9db666ce91d","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"mundial-pronosticos-2026","configurations":{"android":"1:911139249192:android:788f5b58b1e9db666ce91d","ios":"1:911139249192:ios:66a2d9f8dfe7a6936ce91d","web":"1:911139249192:web:497fd7489f6165dd6ce91d"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "mundial-pronosticos-2026",
+          "appId": "1:911139249192:android:788f5b58b1e9db666ce91d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "mundial-pronosticos-2026",
+          "configurations": {
+            "android": "1:911139249192:android:788f5b58b1e9db666ce91d",
+            "ios": "1:911139249192:ios:66a2d9f8dfe7a6936ce91d",
+            "web": "1:911139249192:web:497fd7489f6165dd6ce91d"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
